@@ -253,7 +253,7 @@ function hudTick(dt) {
 
 /* ---------- screens ---------- */
 let resumeTo = 'play';
-function go(s) { state = s; const sn = s === 'snipe'; show('sn', sn); $('touch').classList.toggle('snipe', sn); if (sn || s === 'play') resumeTo = s; if (s !== 'play') { I.fire = I.fired = false; I.mx = I.my = 0; I.keys = {}; stickReset(); } show('hud', ['play', 'perk'].includes(s)); show('touch', (s === 'play' || sn) && touchUI); if (s === 'play' || sn) { last = performance.now(); if (!touchUI) lock(); } else if (document.pointerLockElement) { freeing = true; document.exitPointerLock(); } resize(); }
+function go(s) { state = s; const sn = s === 'snipe'; show('sn', sn); $('touch').classList.toggle('snipe', sn); if (!sn) for (const q of ['sn', 'touch']) $(q).classList.remove('cine'); if (sn || s === 'play') resumeTo = s; if (s !== 'play') { I.fire = I.fired = false; I.mx = I.my = 0; I.keys = {}; stickReset(); } show('hud', ['play', 'perk'].includes(s)); show('touch', (s === 'play' || sn) && touchUI); if (s === 'play' || sn) { last = performance.now(); if (!touchUI) lock(); } else if (document.pointerLockElement) { freeing = true; document.exitPointerLock(); } resize(); }
 let freeing = false; const lock = () => { try { $('view').requestPointerLock?.()?.catch?.(() => { }); } catch { /* drag to look instead */ } };
 function fullscreen() { A.init(); if (touchUI) { const f = document.documentElement; f.requestFullscreen?.({ navigationUI: 'hide' })?.then?.(() => screen.orientation?.lock?.('landscape')?.catch?.(() => { })).catch(() => { }); } }
 function begin(run) {
