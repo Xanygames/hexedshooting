@@ -1,5 +1,9 @@
 # Hexedshooting: Dead District
 
+[![Hexedshooting: Dead District](preview.jpg)](https://xanygames.github.io/hexedshooting/)
+
+**[Play it here](https://xanygames.github.io/hexedshooting/)**
+
 A retro wave-survival FPS that runs in the browser. Plain static files, no build step.
 
 Serve the folder with any web server and open `index.html`. On GitHub Pages: Settings, Pages, deploy from the `main` branch, root folder.
