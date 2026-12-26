@@ -52,6 +52,10 @@ export function play(k, pan = 0, g = 1) {
     case 'thunder': noise(out(rnd(-.6, .6), .9, 1), t + .35, 2.4, 500, 40, 'lowpass', .9); break;
     case 'grunt': if (!gate('g', 60)) { const o = out(pan, .32 * g, .3), f = rnd(105, 160); tone(o, t, .22, f * 1.4, f * .6, 'sawtooth', .5); noise(o, t, .18, 900, 350, 'bandpass', .5, 3); } break;
     case 'radio': { const o = out(pan, .18 * g, .2); for (let i = 0; i < 4; i++) tone(o, t + i * .07, .05, rnd(300, 700), rnd(300, 700), 'square', .3); noise(o, t, .34, 2100, 1700, 'bandpass', .5, 5); break; }
+    case 'moan': if (!gate('m', 500)) { const o = out(pan, .34 * g, .6), f = rnd(70, 115), l = rnd(.7, 1.3); tone(o, t, l, f, f * rnd(.6, 1.3), 'sawtooth', .5); tone(o, t + .05, l, f * 1.51, f * .9, 'sawtooth', .22); noise(o, t, l, 520, 260, 'bandpass', .5, 5); } break;
+    case 'bark': if (!gate('bk', 250)) { const o = out(pan, .4 * g, .3); for (let i = 0; i < 2; i++) { tone(o, t + i * .17, .11, 260, 110, 'sawtooth', .6); noise(o, t + i * .17, .1, 900, 300, 'bandpass', .6, 2); } } break;
+    case 'tear': { const o = out(pan, .55 * g, .2); noise(o, t, .09, 1900, 400, 'bandpass', 1, 2); noise(o, t + .07, .14, 700, 160, 'lowpass', .9); tone(o, t + .02, .1, 190, 90, 'square', .25); break; }
+    case 'nail': { const o = out(0, .5, .15); for (const q of [0, .13]) { click(o, t + q, 1300, .9); tone(o, t + q, .05, 420, 200, 'square', .2); } break; }
     case 'slash': { const o = out(0, .5, .1); noise(o, t, .16, 1200, 5200, 'bandpass', .9, 2); tone(o, t, .1, 900, 240, 'square', .12); break; }
     case 'pin': click(out(-.1, .5), t, 3300); break;
     case 'heal': [523, 784].forEach((f, i) => tone(out(0, .16, .3), t + i * .08, .25, f, f, 'sine', .9)); break;

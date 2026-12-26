@@ -18,14 +18,14 @@ const rr = (a, b) => a + R() * (b - a);
 const pick = a => a[(R() * a.length) | 0];
 
 /* ---------- canvas textures ---------- */
-function canvas(w, h, draw) {
+export function canvas(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   return c;
 }
 // px = texture width in pixels after shrinking to pixel art
-function tex(c, { srgb = true, repeat = true, px = 0 } = {}) {
+export function tex(c, { srgb = true, repeat = true, px = 0 } = {}) {
   if (px) c = pixelate(c, px, Math.round(px * c.height / c.width), srgb);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -33,14 +33,14 @@ function tex(c, { srgb = true, repeat = true, px = 0 } = {}) {
   t.anisotropy = 4; if (px) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; }
   return t;
 }
-function speckle(g, w, h, n, lo, hi, a, size = 2) {
+export function speckle(g, w, h, n, lo, hi, a, size = 2) {
   for (let i = 0; i < n; i++) {
     const v = rr(lo, hi) | 0;
     g.fillStyle = `rgba(${v},${v},${v},${a})`;
     g.fillRect(R() * w, R() * h, rr(1, size), rr(1, size));
   }
 }
-function blotch(g, w, h, n, color, rmin, rmax) {
+export function blotch(g, w, h, n, color, rmin, rmax) {
   for (let i = 0; i < n; i++) {
     const x = R() * w, y = R() * h, r = rr(rmin, rmax);
     for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) {
@@ -51,7 +51,7 @@ function blotch(g, w, h, n, color, rmin, rmax) {
     }
   }
 }
-function crack(g, w, h, n, style) {
+export function crack(g, w, h, n, style) {
   g.strokeStyle = style; g.lineWidth = 1.4;
   for (let i = 0; i < n; i++) {
     let x = R() * w, y = R() * h, a = R() * 6.28;
@@ -229,7 +229,9 @@ export const MOODS = {
   dusk:  { top: C(0x3a4a86), mid: C(0xe0786a), low: C(0xffb765), sun: C(0xffa35a), sunI: 2.7, hemi: C(0x8f95dc), ground: C(0x6a4a44), hemiI: 2.1, fog: C(0xd99a94), fogD: .0062, glow: .8, rain: 0, el: .5 },
   night: { top: C(0x0d1440), mid: C(0x30387e), low: C(0x8b5a94), sun: C(0xa9bcff), sunI: 1.7, hemi: C(0x6d7fd0), ground: C(0x3a3150), hemiI: 2.2, fog: C(0x4d4683), fogD: .0125, glow: 1.7, rain: 0, el: .62 },
   storm: { top: C(0x1d3440), mid: C(0x3f6a72), low: C(0x86a89d), sun: C(0xc6e6dd), sunI: 1.2, hemi: C(0x8cb5ba), ground: C(0x3f4a49), hemiI: 2.1, fog: C(0x5f8785), fogD: .017, glow: 1.4, rain: 1, el: .8 },
-  blood: { top: C(0x2a0716), mid: C(0x981c28), low: C(0xff5a2e), sun: C(0xff5a3a), sunI: 2.9, hemi: C(0xb0606c), ground: C(0x4b1a1e), hemiI: 2, fog: C(0xa82f2a), fogD: .012, glow: 1.5, rain: 0, el: .45 }
+  blood: { top: C(0x2a0716), mid: C(0x981c28), low: C(0xff5a2e), sun: C(0xff5a3a), sunI: 2.9, hemi: C(0xb0606c), ground: C(0x4b1a1e), hemiI: 2, fog: C(0xa82f2a), fogD: .012, glow: 1.5, rain: 0, el: .45 },
+  haunt: { top: C(0x0a1a2a), mid: C(0x1c4a52), low: C(0x5a9a78), sun: C(0xb0f0e0), sunI: 2.1, hemi: C(0x9cc4b4), ground: C(0x6a6050), hemiI: 2.5, fog: C(0x3a6a62), fogD: .013, glow: 1.5, rain: 0, el: .85 },
+  hunt:  { top: C(0x140a24), mid: C(0x4a2a6a), low: C(0xa04a7a), sun: C(0xd0a0ff), sunI: 1.8, hemi: C(0xa898d8), ground: C(0x5a4a58), hemiI: 2.4, fog: C(0x5a3a6a), fogD: .028, glow: 1.5, rain: .5, el: .8 }
 };
 
 export class World {
@@ -627,6 +629,7 @@ export class World {
     if (dy < 0) { const t = (0 - oy) / dy; if (t > 0 && t < best) { best = t; hit = [0, 1, 0]; } }
     const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
     for (const b of this.boxes) {
+      if (b.only) continue; // window openings stop people, not bullets
       const ax = (b.x0 - ox) * ix, bx = (b.x1 - ox) * ix, ay = (b.y0 - oy) * iy, by = (b.y1 - oy) * iy, az = (b.z0 - oz) * iz, bz = (b.z1 - oz) * iz;
       const nx = Math.min(ax, bx), ny = Math.min(ay, by), nz = Math.min(az, bz), n = Math.max(nx, ny, nz), f = Math.min(Math.max(ax, bx), Math.max(ay, by), Math.max(az, bz));
       if (n > f || n < 0 || n >= best) continue;

@@ -23,6 +23,7 @@ const ART = {
   skull: '..kkkkkkk..|.kwwwwwwwk.|kwwwwwwwwwk|kwkkwwwkkwk|kwkrwwwrkwk|kwwwwkwwwlk|.kwwwwwwlk.|.kkwkwkwkk.|..kwkwkwk..|..kkkkkkk..',
   nade: '.....kkk...|...kkylyk..|..kllkkyyk.|..kkkk..kyk|.keeeek.kyk|keewweek.k.|keeweeGk...|keeeeeGk...|.keeeGk....|..kkkk.....',
   bomb: '......k.y..|.....k.yoy.|....k...y..|..kkkkk....|.kdddddk...|kdwdddddk..|kdwdddddk..|kddddddkk..|.kddddkk...|..kkkkk....',
+  hammer: '.kkkkkkk...|kllllllkk..|kldddddlk..|kddddddkk..|.kkknnkk...|....knk....|....knk....|....knk....|....kNk....|....kkk....',
   knife: '.........kk|........kwk|.......kwlk|......kwlk.|.....kwlk..|.kk.kwlk...|.kykwlk....|..kylk.....|.kNkyk.....|kNNk.kk....|kkk........',
   breath: '..www......|.w...w.....|.....w.wwww|wwwww.....w|.........w.|wwwwwwwww..|...........|wwwww......|.....w.....|..w..w.....|...ww......',
   zoom: '..wwww.....|.w....w....|w..ww..w...|w..ww..w...|w.wwww.w...|w..ww..w...|.w....w....|..wwwwww...|......www..|.......www.|........ww.',

@@ -12,7 +12,12 @@ export const TYPES = {
   bomber:   { name: 'Grenadier', hp: 105, spd: 3, range: 21, burst: 1, gap: .1, cd: [3, 4.6], dmg: 34, acc: 1, coin: 30, up: 'launcher', cloth: 0x5b86a0, trim: 0x6ff0d8, s: 1.04, wind: .6 },
   breaker:  { name: 'Breaker', hp: 340, spd: 2.5, range: 13, burst: 14, gap: .075, cd: [1.6, 2.6], dmg: 4, acc: .42, coin: 60, up: 'heavy', cloth: 0x8a8390, trim: 0xff5a2a, s: 1.22, armor: .62, rush: 1, wind: .7 },
   drone:    { name: 'Drone', hp: 46, spd: 6, range: 17, burst: 4, gap: .12, cd: [1.4, 2.6], dmg: 4, acc: .45, coin: 22, fly: 1, s: 1, wind: .4 },
-  warlord:  { name: 'Warlord', hp: 2300, spd: 2.7, range: 30, burst: 32, gap: .07, cd: [1.5, 2.4], dmg: 5, acc: .4, coin: 450, up: 'heavy', cloth: 0xb3282e, trim: 0xffd04a, s: 1.72, armor: .7, boss: 1, wind: .9 }
+  warlord:  { name: 'Warlord', hp: 2300, spd: 2.7, range: 30, burst: 32, gap: .07, cd: [1.5, 2.4], dmg: 5, acc: .4, coin: 450, up: 'heavy', cloth: 0xb3282e, trim: 0xffd04a, s: 1.72, armor: .7, boss: 1, wind: .9 },
+  walker:   { name: 'Walker', z: 1, hp: 70, spd: 1.4, range: 2, up: 'zed', cloth: 0xc8d4d8, trim: 0xffa020, coin: 1, s: 1 },
+  worker:   { name: 'Worker', z: 1, hp: 70, spd: 1.4, range: 2, up: 'zed', cloth: 0xf0c090, trim: 0xffa020, coin: 1, s: 1.05 },
+  patient:  { name: 'Patient', z: 1, hp: 70, spd: 1.4, range: 2, up: 'zed', cloth: 0xa0e8c8, trim: 0xffe040, coin: 1, s: .96 },
+  butcher:  { name: 'Butcher', z: 1, hp: 400, spd: 2, range: 2, up: 'zed', cloth: 0xff9a88, trim: 0xff3020, coin: 1, s: 1.42 },
+  hound:    { name: 'Hound', z: 1, dog: 1, hp: 50, spd: 6, range: 2, up: 'hound', cloth: 0xb0a0b8, trim: 0xff5020, coin: 1, s: 1 }
 };
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler(), ROOT = new THREE.Matrix4(), T = new THREE.Matrix4(), U = new THREE.Matrix4(), COL = new THREE.Color(), WHITE = new THREE.Color(0xffffff);
@@ -47,6 +52,12 @@ function geos() {
   k = new Kit(); k.limb([0, .01, 0], [0, -.34, -.01], .073, .055, CL).b(.12, .13, .06, 0, -.02, .06, VEST, 0, 0, 0, .025).b(.115, .17, .14, 0, -.32, -.005, BOOT, 0, 0, 0, .03).b(.11, .09, .27, 0, -.425, .05, BOOT, 0, 0, 0, .03); o.shin = k.geo();
   k = new Kit(); k.b(.42, .14, .5, 0, 0, 0, 0xd8d2c8, 0, 0, 0, .05).b(.24, .1, .3, 0, .1, -.02, BLK, 0, 0, 0, .04).c(.02, .02, .3, 0, -.12, .22, BLK, 6).b(.12, .1, .16, 0, -.12, .06, MET); for (const a of [-1, 1]) for (const b of [-1, 1]) k.limb([a * .15, .02, b * .18], [a * .46, .06, b * .42], .024, .02, BLK, 6).c(.05, .05, .09, a * .46, .08, b * .42, MET, 8, Math.PI / 2); o.drone = k.geo();
   k = new Kit(); for (const a of [-1, 1]) for (const b of [-1, 1]) { k.b(.46, .008, .035, a * .46, .14, b * .42, 0x9a9aa4, 0, a * b * .6); k.b(.035, .008, .46, a * .46, .14, b * .42, 0x9a9aa4, 0, a * b * .6); } o.rotor = k.geo();
+  // The undead: torn shirt, open ribs, arms reaching
+  k = new Kit(); const ZS = 0x9ab07e, SH = 0xb0aaa0, GORE = 0x7a1a20; k.b(.38, .36, .24, 0, .36, 0, SH, 0, 0, 0, .07).b(.32, .22, .21, 0, .1, 0, SH, 0, 0, 0, .06).b(.17, .2, .04, .08, .33, .115, GORE, 0, 0, .2, .02).b(.34, .08, .23, 0, -.03, 0, 0x3a3430, 0, 0, 0, .02); for (let i = 0; i < 3; i++) k.b(.15, .02, .03, .08, .27 + i * .055, .13, 0xe8dcc0, 0, 0, .15); k.c(.05, .06, .12, 0, .55, 0, ZS, 8, Math.PI / 2);
+  k.limb([-.24, .46, 0], [-.27, .4, .3], .075, .06, SH).limb([-.27, .4, .3], [-.2, .47, .6], .052, .04, ZS).limb([.24, .46, 0], [.29, .33, .27], .075, .06, SH).limb([.29, .33, .27], [.2, .3, .55], .052, .04, ZS); for (const [x, y, z] of [[-.2, .47, .62], [.2, .3, .57]]) { k.b(.08, .05, .1, x, y, z, ZS, 0, 0, 0, .02); for (const q of [-.03, 0, .03]) k.b(.016, .016, .08, x + q, y - .02, z + .08, 0x6a7a58, .5); } o.zed = k.geo();
+  k = new Kit(); const zh = new THREE.SphereGeometry(.14, 12, 8); zh.scale(.92, 1.15, 1); k.add(zh, 0, .15, .01, ZS).b(.15, .07, .1, 0, .035, .08, ZS, .3, 0, 0, .03).b(.1, .035, .05, 0, .075, .13, 0x4a0c14).b(.08, .012, .02, 0, .09, .152, 0xf4ecd0).b(.09, .06, .02, .06, .24, .1, GORE, -.5, 0, .3).b(.03, .05, .04, 0, .13, .15, 0x6a7a58); for (let i = 0; i < 6; i++) k.b(.05, .06, .1, -.09 + i * .035, .29 - Math.abs(i - 2.5) * .014, -.04, 0x3a3028, .3, 0, i * .3); o.zhead = k.geo(); o.zeyes = new Kit().b(.05, .042, .02, -.055, .16, .142, 0xffffff).b(.05, .042, .02, .055, .16, .142, 0xffffff).geo();
+  k = new Kit(); k.limb([0, .02, 0], [0, -.44, .01], .1, .07, 0x5a5660).b(.09, .1, .03, .01, -.3, .07, GORE); o.zthigh = k.geo(); k = new Kit(); k.limb([0, .01, 0], [0, -.2, 0], .075, .065, 0x5a5660).limb([0, -.18, 0], [0, -.4, -.01], .05, .04, ZS).b(.1, .08, .24, 0, -.42, .05, 0x3a2a24, 0, 0, 0, .025); o.zshin = k.geo();
+  k = new Kit(); k.b(.3, .34, .5, 0, .1, .2, 0x4a3a40, .1, 0, 0, .1).b(.24, .26, .5, 0, .06, -.2, 0x3a2e34, -.05, 0, 0, .09).b(.2, .24, .26, 0, .28, .46, 0x4a3a40, -.5, 0, 0, .07).b(.2, .2, .22, 0, .4, .62, 0x5a4448, 0, 0, 0, .06).b(.12, .07, .2, 0, .4, .8, 0x5a4448, 0, 0, 0, .02).b(.11, .04, .17, 0, .31, .77, 0x4a0c14, .3).b(.09, .02, .03, 0, .355, .88, 0xf4ecd0).limb([0, .14, -.42], [0, .3, -.72], .04, .015, 0x3a2e34); for (const x of [-1, 1]) k.b(.05, .12, .04, x * .07, .53, .56, 0x3a2e34, -.2); for (let i = 0; i < 4; i++) k.b(.02, .16, .03, .15, .1, -.02 + i * .1, 0xd8ccb0, 0, 0, .1); o.hound = k.geo(); o.heyes = new Kit().b(.05, .045, .03, -.06, .44, .725, 0xffffff).b(.05, .045, .03, .06, .44, .725, 0xffffff).geo(); k = new Kit(); k.limb([0, .02, 0], [0, -.26, .05], .075, .05, 0x4a3a40).limb([0, -.26, .05], [0, -.5, -.02], .045, .03, 0x3a2e34).b(.08, .05, .13, 0, -.5, .02, 0x26202a); o.hleg = k.geo();
   o.droneEye = new Kit().b(.16, .06, .02, 0, .01, .255, 0xffffff).b(.03, .03, .05, .46, .13, -.42, 0xffffff).geo();
   return o;
 }
@@ -56,7 +67,7 @@ export class Squad {
     const scene = this.studio = new THREE.Scene(); // soldiers are posed here, then photographed into sprites
     this.w = world; this.fx = fx; this.list = []; this.cap = 44; const g = geos(), std = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .06, envMapIntensity: 1.1 }), lit = new THREE.MeshBasicMaterial({ vertexColors: true });
     const I = (geo, m, n) => { const o = new THREE.InstancedMesh(geo, m, n); o.frustumCulled = false; o.castShadow = m === std; o.receiveShadow = m === std; o.setColorAt(0, WHITE); o.count = 0; scene.add(o); return o; };
-    this.m = { rifle: I(g.rifle, std, 44), sniper: I(g.sniper, std, 14), launcher: I(g.launcher, std, 14), heavy: I(g.heavy, std, 14), head: I(g.head, std, 44), eyes: I(g.eyesHead, lit, 44), thigh: I(g.thigh, std, 88), shin: I(g.shin, std, 88), drone: I(g.drone, std, 14), rotor: I(g.rotor, std, 14), deye: I(g.droneEye, lit, 14) };
+    this.m = { rifle: I(g.rifle, std, 44), sniper: I(g.sniper, std, 14), launcher: I(g.launcher, std, 14), heavy: I(g.heavy, std, 14), head: I(g.head, std, 44), eyes: I(g.eyesHead, lit, 44), thigh: I(g.thigh, std, 88), shin: I(g.shin, std, 88), drone: I(g.drone, std, 14), rotor: I(g.rotor, std, 14), deye: I(g.droneEye, lit, 14) }; for (const [n, q] of [['zed', 1], ['zhead', 1], ['zeyes', 1], ['zthigh', 2], ['zshin', 2], ['hound', 1], ['heyes', 1], ['hleg', 4]]) this.m[n] = I(g[n], n.endsWith('eyes') ? lit : std, q);
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(14 * 6), 3)); this.lasers = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xff2a20, transparent: true, opacity: .85, blending: THREE.AdditiveBlending })); this.lasers.frustumCulled = false; main.add(this.lasers);
     const bg = new THREE.PlaneGeometry(1.5, 1.5); bg.rotateX(-Math.PI / 2); this.blob = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ map: world.M.poolTex, color: 0x000000, transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6 }), 44); this.blob.frustumCulled = false; this.blob.renderOrder = 3; main.add(this.blob);
     this.spots = []; for (const r of [-36, 0, 36]) for (const s of [-1, 1]) this.spots.push([r, s * 54], [s * 54, r], [r, s * 20], [s * 20, r]); this.spots.push([-18, 18], [-22, 18], [18, -28], [-30, -30], [30, 30], [36, -36], [-36, 36], [36, 36], [-36, -36]);
@@ -79,12 +90,11 @@ export class Squad {
       if (e.dead) { e.dead += dt; if (t.fly) { e.vy = (e.vy || 0) - 12 * dt; e.y += e.vy * dt; e.yaw += dt * 9; if (e.y < W.floor(e.x, e.z, e.y + .5) + .2) { this.fx.boom(e.x, e.y, e.z, 1.6); ctx.boom(e.x, e.z, .5); this.list.splice(i, 1); } continue; } e.x += e.vx * dt; e.z += e.vz * dt; e.vx *= Math.exp(-5 * dt); e.vz *= Math.exp(-5 * dt); if (e.dead > 5) e.y -= dt * .5; if (e.dead > 7) this.list.splice(i, 1); continue; }
       const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz) || .01, ey = e.y + (t.fly ? 0 : 1.5 * t.s); if (d < 30) this.near++;
       if ((e.lt -= dt) <= 0) { e.lt = .22; e.los = d < 75 && W.clear(e.x, ey, e.z, P.x, P.y + P.eye - .1, P.z); if (e.los) e.seen = 2; }
+      if (t.z) { ctx.zed(e, dt, dx, dz, d); continue; }
       e.seen -= dt;
       let mx = 0, mz = 0, sp = e.spd; const engaged = e.los && d < t.range, busy = e.wind > 0 || e.burst > 0;
       if (!engaged) {
-        const c = W.cell(e.x, e.z); let b = c < 0 ? 1e9 : D[c] - .5, bi = -1; const ci = Math.floor(e.x + 60), cj = Math.floor(e.z + 60);
-        for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const a = ci + p, f = cj + q; if (a < 0 || f < 0 || a >= N || f >= N || (!p && !q)) continue; const n = f * N + a; if (p && q && (Math.abs(H[cj * N + a] - H[n]) > .6 || Math.abs(H[f * N + ci] - H[n]) > .6)) continue; if (D[n] < b) { b = D[n]; bi = n; } }
-        if (bi >= 0) { mx = (bi % N) - 59.5 - e.x; mz = ((bi / N) | 0) - 59.5 - e.z; } else { mx = dx; mz = dz; }
+        [mx, mz] = this.seek(e, dx, dz);
       } else {
         if ((e.st -= dt) <= 0) { e.st = rnd(.9, 2.6); e.str = Math.random() < .5 ? -1 : 1; if (Math.random() < .25) e.str = 0; }
         mx = -dz / d * e.str; mz = dx / d * e.str; const want = t.rush ? 3.5 : t.range * .5; if (d > want * 1.25) { mx += dx / d * .8; mz += dz / d * .8; } else if (d < want * .55) { mx -= dx / d; mz -= dz / d; }
@@ -122,12 +132,18 @@ export class Squad {
       if (d < 1.7 * t.s && Math.abs(P.y - e.y) < 1.6 && !t.fly) { if ((e.hop -= dt) <= 0) { e.hop = 1.1; ctx.hurt((t.boss ? 26 : t.armor ? 16 : 9) * ctx.dmg, e.x, e.z); play('grunt', pan); } } else e.hop = Math.max(e.hop - dt, .25);
     }
   }
+  // Next step downhill on the distance field around the player
+  seek(e, dx, dz) {
+    const D = this.w.dist, H = this.w.h, N = 120, c = this.w.cell(e.x, e.z); let b = c < 0 ? 1e9 : D[c] - .5, bi = -1; const ci = Math.floor(e.x + 60), cj = Math.floor(e.z + 60);
+    for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const a = ci + p, f = cj + q; if (a < 0 || f < 0 || a >= N || f >= N || (!p && !q)) continue; const n = f * N + a; if (p && q && (Math.abs(H[cj * N + a] - H[n]) > .6 || Math.abs(H[f * N + ci] - H[n]) > .6)) continue; if (D[n] < b) { b = D[n]; bi = n; } }
+    const x = bi >= 0 ? (bi % N) - 59.5 - e.x : dx, z = bi >= 0 ? ((bi / N) | 0) - 59.5 - e.z : dz, l = Math.hypot(x, z) || 1; return [x / l, z / l];
+  }
   // Ray against the living: returns hits sorted by distance
   cast(ox, oy, oz, dx, dy, dz, max, pad = 0) {
     const hits = []; const sph = (x, y, z, r) => { const ax = x - ox, ay = y - oy, az = z - oz, b = ax * dx + ay * dy + az * dz; if (b < 0) return -1; const c = ax * ax + ay * ay + az * az - b * b; return c > r * r ? -1 : b - Math.sqrt(r * r - c); };
     for (const e of this.list) {
       if (e.dead) continue; const s = e.t.s; let t = -1, part = 'body';
-      if (e.t.fly) t = sph(e.x, e.y, e.z, .5 + pad); else {
+      if (e.t.fly) t = sph(e.x, e.y, e.z, .5 + pad); else if (e.t.dog) { const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw); t = sph(e.x + fx * .62, e.y + .92, e.z + fz * .62, .2 + pad * .6); if (t >= 0) part = 'head'; else for (const q of [-.3, .2]) { const v = sph(e.x + fx * q, e.y + .6, e.z + fz * q, .33 + pad); if (v >= 0 && (t < 0 || v < t)) t = v; } } else {
         const f = .1 * e.mv + .05; t = sph(e.x + Math.sin(e.yaw) * f * s, e.y + 1.66 * s, e.z + Math.cos(e.yaw) * f * s, .2 * s + pad * .6); if (t >= 0) part = 'head'; else for (const [h, r] of [[1.26, .33], [.95, .3], [.6, .27], [.25, .24]]) { const q = sph(e.x, e.y + h * s, e.z, r * s + pad); if (q >= 0 && (t < 0 || q < t)) t = q; }
       }
       if (t >= 0 && t < max) hits.push({ e, t, part });
@@ -136,17 +152,18 @@ export class Squad {
   }
   kill(e, dx, dz, force = 3) { e.dead = .001; e.vx = dx * force; e.vz = dz * force; const c = Math.cos(e.yaw), s = Math.sin(e.yaw); e.fallF = dx * s + dz * c > -.1 ? 1 : -1; e.side = rnd(-.5, .5); }
   pose() {
-    const n = { rifle: 0, sniper: 0, launcher: 0, heavy: 0, head: 0, eyes: 0, thigh: 0, shin: 0, drone: 0, rotor: 0, deye: 0 }, M = this.m, put = (k, m, c) => { const i = n[k]++; if (i >= M[k].instanceMatrix.count) return; M[k].setMatrixAt(i, m); M[k].setColorAt(i, c); };
+    const n = { rifle: 0, sniper: 0, launcher: 0, heavy: 0, zed: 0, zhead: 0, zeyes: 0, zthigh: 0, zshin: 0, hound: 0, heyes: 0, hleg: 0, head: 0, eyes: 0, thigh: 0, shin: 0, drone: 0, rotor: 0, deye: 0 }, M = this.m, put = (k, m, c) => { const i = n[k]++; if (i >= M[k].instanceMatrix.count) return; M[k].setMatrixAt(i, m); M[k].setColorAt(i, c); };
     const loc = (x, y, z, rx, ry = 0, rz = 0) => T.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(1, 1, 1)), A = new THREE.Color(), B = new THREE.Color();
     for (const e of this.list) {
       const t = e.t, s = t.s; A.set(t.cloth || 0xd6cfc4).lerp(WHITE, e.flash * .8); if (e.flash > .01) A.multiplyScalar(1 + e.flash * 2.2); B.setRGB(1, 0, 1);
       if (t.fly) { ROOT.compose(V.set(e.x, e.y, e.z), Q.setFromEuler(E.set(e.dead ? e.dead * 5 : clamp(Math.hypot(e.vx, e.vz) * .05, 0, .35), e.yaw, 0, 'YXZ')), S.setScalar(1.15)); E.order = 'XYZ'; put('drone', ROOT, A); put('deye', ROOT, B); put('rotor', ROOT, WHITE); continue; }
       const fall = e.dead ? Math.min(1, e.dead / .5) : 0, fe = fall * fall * (3 - 2 * fall), a = Math.sin(e.walk), mv = e.dead ? 0 : e.mv;
       ROOT.compose(V.set(e.x, e.y + fe * .14 * s, e.z), Q.setFromEuler(E.set(fe * 1.5 * (e.fallF || 1), e.yaw + fe * (e.side || 0), 0, 'YXZ')), S.setScalar(s)); E.order = 'XYZ';
-      const bob = Math.abs(Math.cos(e.walk)) * .05 * mv, hy = .92 - bob - (e.wind > 0 ? .04 : 0), lean = .08 + mv * .16;
+      if (t.dog) { U.multiplyMatrices(ROOT, loc(0, .52 + Math.abs(a) * .06 * mv - fe * .3, 0, a * .12 * mv, 0, fe * 1.4)); put('hound', U, A); put('heyes', U, B); for (const [x, z, p] of [[-.1, .34, 0], [.1, .34, .7], [-.1, -.32, 3.1], [.1, -.32, 3.8]]) put('hleg', new THREE.Matrix4().multiplyMatrices(U, loc(x, 0, z, Math.sin(e.walk + p) * .85 * mv)), A); continue; }
+      const bob = Math.abs(Math.cos(e.walk)) * .05 * mv, hy = .92 - bob - (e.wind > 0 ? .04 : 0), lean = t.z ? (e.dead ? 0 : mv ? .22 : -.12) : .08 + mv * .16;
       U.multiplyMatrices(ROOT, loc(0, hy, 0, lean - (e.dead ? 0 : e.pitch * .8) + fe * .2, a * .07 * mv + (e.dead ? fe * .4 : 0), a * .03 * mv)); put(t.up, U, A);
-      const h = new THREE.Matrix4().multiplyMatrices(U, loc(0, .585, .015, -lean * .7 + fe * .35, 0, fe * .3)); put('head', h, A); put('eyes', h, B);
-      for (const q of [-1, 1]) { const w = a * q, up = -w * .72 * mv + (e.dead ? q * fe * .28 : -.12 * (1 - mv) * q), kn = Math.max(0, Math.cos(e.walk) * q) * 1.15 * mv + .12 + (e.dead ? fe * .3 : 0); const th = new THREE.Matrix4().multiplyMatrices(ROOT, loc(q * .105, hy - .02, 0, up, 0, q * (.05 + fe * .12))); put('thigh', th, A); put('shin', th.multiply(loc(0, -.43, .005, kn)), A); }
+      const h = new THREE.Matrix4().multiplyMatrices(U, loc(0, .585, .015, -lean * .7 + fe * .35, 0, fe * .3)); put(t.z ? 'zhead' : 'head', h, A); put(t.z ? 'zeyes' : 'eyes', h, B);
+      for (const q of [-1, 1]) { const w = a * q, up = -w * .72 * mv + (e.dead ? q * fe * .28 : -.12 * (1 - mv) * q), kn = Math.max(0, Math.cos(e.walk) * q) * 1.15 * mv + .12 + (e.dead ? fe * .3 : 0); const th = new THREE.Matrix4().multiplyMatrices(ROOT, loc(q * .105, hy - .02, 0, up, 0, q * (.05 + fe * .12))); put(t.z ? 'zthigh' : 'thigh', th, A); put(t.z ? 'zshin' : 'shin', th.multiply(loc(0, -.43, .005, kn)), A); }
     }
     for (const k in n) { M[k].count = Math.min(n[k], M[k].instanceMatrix.count); M[k].instanceMatrix.needsUpdate = true; M[k].instanceColor.needsUpdate = true; }
   }
