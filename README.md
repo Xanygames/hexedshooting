@@ -1,1 +1,12 @@
-# hexedshooting
+# Hexedshooting: Dead District
+
+A retro wave-survival FPS that runs in the browser. Plain static files, no build step.
+
+Serve the folder with any web server and open `index.html`. On GitHub Pages: Settings, Pages, deploy from the `main` branch, root folder.
+
+- `js/world.js` city, sky, collision, path-finding
+- `js/enemies.js` enemies and their sprites
+- `js/gear.js` weapons and perks
+- `js/pixel.js` palette, pixel icons, screen pass
+- `js/main.js` game loop, waves, shop, HUD, input
+- `vendor/` three.js 0.170 (MIT)

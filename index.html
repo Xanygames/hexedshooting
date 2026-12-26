@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hexedshooting: Dead District</title>
+<meta name="description" content="Hold a ruined pixel city against endless waves. A retro first-person shooter for phone and desktop.">
+<meta property="og:title" content="Hexedshooting: Dead District">
+<meta property="og:description" content="Hold a ruined pixel city against endless waves.">
+<meta name="theme-color" content="#1a1932">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="grade"></div><div id="hurt"></div><div id="low"></div><div id="scope"><i></i></div>
+
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button class="tb" id="bFire" data-a="fire" data-i="fire" aria-label="Fire"></button>
+  <button class="tb" id="bAds" data-a="ads" data-i="ads" aria-label="Aim"></button>
+  <button class="tb" id="bJump" data-a="jump" data-i="jump" aria-label="Jump"></button>
+  <button class="tb" id="bCrouch" data-a="crouch" data-i="crouch" aria-label="Crouch or slide"></button>
+  <button class="tb" id="bReload" data-a="reload" data-i="reload" aria-label="Reload"></button>
+  <button class="tb" id="bNade" data-a="nade" data-i="nade" aria-label="Grenade"><b id="nadeT">3</b></button>
+</div>
+
+<div id="hud" hidden>
+  <div id="tl"><canvas id="radar" width="64" height="64"></canvas></div>
+  <div id="tc"><div id="waveT">Wave 1</div><div id="hostT">0 hostiles</div><div id="bossB" hidden><span>Warlord</span><i><b></b></i></div><div id="goal"></div></div>
+  <div id="tr"><button id="bPause" data-i="pause" aria-label="Pause"></button><div id="coinT">0</div><div id="scoreT">0</div><div id="combo"></div></div>
+  <div id="vit"><canvas id="face" width="18" height="18"></canvas><div id="arm"><b></b></div><div id="hpn">100</div><div id="hp"><u></u><b></b></div></div>
+  <button id="ammo" aria-label="Next weapon"><span id="gunN">V-17 Carbine</span><span id="magN">30</span><span id="resN">120</span><span id="pips"></span></button>
+  <div id="nadeD">Grenades <b>3</b></div>
+  <div id="buffs"></div><div id="feed"></div><div id="cross"><i></i><i></i><i></i><i></i><em></em></div><div id="mark"><i></i><i></i><i></i><i></i></div><div id="dirs"></div><div id="nums"></div>
+  <div id="banner"><b></b><span></span></div><div id="hint"></div>
+  <div id="inter" hidden><button id="bShop">Shop</button><button id="bNext">Start wave <b></b></button></div>
+</div>
+
+<main id="menu" class="scr">
+  <div class="mwrap">
+    <p class="place">Dead District</p>
+    <h1><span>Hexed</span><span>shooting</span></h1>
+    <div class="acts"><button class="go" id="play" disabled>Loading the district</button><button id="cont" hidden></button></div>
+    <div class="seg" id="diff" role="radiogroup" aria-label="Difficulty"><button data-v="0">Recruit</button><button data-v="1">Veteran</button><button data-v="2">Hexed</button></div>
+    <div class="links"><button id="mShop">Armory</button><button id="mSet">Settings</button><button id="mHow">Controls</button></div>
+    <p class="best" id="best"></p>
+  </div>
+</main>
+
+<section id="shop" class="scr pane" hidden><header><h2>Armory</h2><div class="purse" id="purse">0</div><button class="x" data-close>Done</button></header><div class="cols"><div id="guns"></div><aside><h3>Supplies</h3><div id="sup"></div></aside></div></section>
+
+<section id="perk" class="scr" hidden><h2>Wave cleared</h2><p>Pick one perk for this run</p><div id="cards"></div></section>
+
+<section id="set" class="scr pane" hidden><header><h2>Settings</h2><button class="x" data-close>Done</button></header><div class="form">
+  <label>Look speed <input type="range" id="sSens" min="0.3" max="2.5" step="0.05"></label>
+  <label>Aim speed when zoomed <input type="range" id="sAds" min="0.3" max="1.6" step="0.05"></label>
+  <label>Graphics <select id="sQ"><option value="auto">Automatic</option><option value="0">Big pixels, fastest</option><option value="1">Medium pixels</option><option value="2">Fine pixels</option></select></label>
+  <label>Aim assist <select id="sAssist"><option value="0">Off</option><option value="1">Light</option><option value="2">Strong</option></select></label>
+  <label>Auto fire on target <input type="checkbox" id="sAuto"></label>
+  <label>Sound and music <input type="checkbox" id="sSound"></label>
+  <label>Controls <select id="sCtl"><option value="auto">Automatic</option><option value="touch">Touch</option><option value="keys">Keyboard and mouse</option></select></label>
+</div></section>
+
+<section id="how" class="scr pane" hidden><header><h2>Controls</h2><button class="x" data-close>Done</button></header><div class="how">
+  <div><h3>Phone</h3><p>Left thumb moves; push all the way to sprint. Right thumb looks around. Drag on the fire button to shoot and aim together. Tap the ammo counter to change weapon. Crouch while sprinting to slide.</p></div>
+  <div><h3>Keyboard and mouse</h3><p><kbd>W A S D</kbd> move, <kbd>Shift</kbd> sprint, <kbd>Space</kbd> jump, <kbd>C</kbd> crouch or slide, left click fire, right click aim, <kbd>R</kbd> reload, <kbd>G</kbd> grenade, <kbd>1</kbd> to <kbd>7</kbd> or wheel for weapons, <kbd>B</kbd> shop between waves, <kbd>Esc</kbd> pause.</p></div>
+  <div><h3>Staying alive</h3><p>Health returns when you stay out of fire. Red eyes mean that soldier is about to shoot. A red line is a marksman, so break the line. Headshots pay more. Stairs lead to the parking deck roof.</p></div>
+</div></section>
+
+<section id="pause" class="scr" hidden><h2>Paused</h2><div class="stack"><button class="go" id="resume">Resume</button><button id="pSet">Settings</button><button id="pHow">Controls</button><button id="quit">Leave run</button></div></section>
+
+<section id="over" class="scr" hidden><p id="oNew"></p><h2 id="oWave"></h2><div id="oStats"></div><div class="stack"><button class="go" id="again">Play again</button><button id="oShop">Armory</button><button id="oMenu">Main menu</button></div></section>
+<div id="turn" hidden>Turn your phone sideways for a wider view</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
