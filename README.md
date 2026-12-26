@@ -10,7 +10,9 @@ Serve the folder with any web server and open `index.html`. On GitHub Pages: Set
 
 - `js/world.js` city, sky, collision, path-finding
 - `js/enemies.js` enemies and their sprites
-- `js/gear.js` weapons and perks
+- `js/gear.js` weapons, attachments and perks
+- `js/sniper.js` sniper contracts mode
+- `js/sprites.js` turns 3D figures into 2D sprites
 - `js/pixel.js` palette, pixel icons, screen pass
 - `js/main.js` game loop, waves, shop, HUD, input
 - `vendor/` three.js 0.170 (MIT)

@@ -36,7 +36,12 @@
   <button class="tb" id="bCrouch" data-a="crouch" data-i="crouch" aria-label="Crouch or slide"></button>
   <button class="tb" id="bReload" data-a="reload" data-i="reload" aria-label="Reload"></button>
   <button class="tb" id="bNade" data-a="nade" data-i="nade" aria-label="Grenade"><b id="nadeT">3</b></button>
+  <button class="tb" id="bKnife" data-a="knife" data-i="knife" aria-label="Blade"></button>
+  <button class="tb" id="bZoom" data-a="zoom" data-i="zoom" aria-label="Zoom"></button>
+  <button class="tb" id="bBreath" data-a="breath" data-i="breath" aria-label="Hold breath"></button>
 </div>
+
+<div id="sn" hidden><div id="snCard"></div><div id="snTop"><div id="snTime">1:00</div><div id="snAmmo"></div><div id="snWind"></div></div><button id="snPause" data-i="pause" aria-label="Pause"></button><div id="snMsg"></div><div id="snLow"><span id="snZoom"></span><div id="snBreath"><b></b></div></div></div>
 
 <div id="hud" hidden>
   <div id="tl"><canvas id="radar" width="64" height="64"></canvas></div>
@@ -54,16 +59,18 @@
   <div class="mwrap">
     <p class="place">Dead District</p>
     <h1><span>Hexed</span><span>shooting</span></h1>
-    <div class="acts"><button class="go" id="play" disabled>Loading the district</button><button id="cont" hidden></button></div>
+    <div class="acts"><button class="go" id="play" disabled>Loading the district</button><button class="go alt" id="snipe">Sniper</button><button id="cont" hidden></button></div>
     <div class="seg" id="diff" role="radiogroup" aria-label="Difficulty"><button data-v="0">Recruit</button><button data-v="1">Veteran</button><button data-v="2">Hexed</button></div>
     <div class="links"><button id="mShop">Armory</button><button id="mSet">Settings</button><button id="mHow">Controls</button></div>
     <p class="best" id="best"></p>
   </div>
 </main>
 
-<section id="shop" class="scr pane" hidden><header><h2>Armory</h2><div class="purse" id="purse">0</div><button class="x" data-close>Done</button></header><div class="cols"><div id="guns"></div><aside><h3>Supplies</h3><div id="sup"></div></aside></div></section>
+<section id="shop" class="scr pane" hidden><header><h2>Armory</h2><div class="purse" id="purse">0</div><button class="x" data-close>Done</button></header><div id="tabs"><button data-t="p">Primary</button><button data-t="s">Secondary</button><button data-t="m">Blades</button></div><div class="cols"><div id="guns"></div><div id="fitP" hidden></div><aside><h3>Supplies</h3><div id="sup"></div></aside></div></section>
 
 <section id="perk" class="scr" hidden><h2>Wave cleared</h2><p>Pick one perk for this run</p><div id="cards"></div></section>
+
+<section id="brief" class="scr" hidden></section>
 
 <section id="set" class="scr pane" hidden><header><h2>Settings</h2><button class="x" data-close>Done</button></header><div class="form">
   <label>Look speed <input type="range" id="sSens" min="0.3" max="2.5" step="0.05"></label>
@@ -76,9 +83,10 @@
 </div></section>
 
 <section id="how" class="scr pane" hidden><header><h2>Controls</h2><button class="x" data-close>Done</button></header><div class="how">
-  <div><h3>Phone</h3><p>Left thumb moves; push all the way to sprint. Right thumb looks around. Drag on the fire button to shoot and aim together. Tap the ammo counter to change weapon. Crouch while sprinting to slide.</p></div>
-  <div><h3>Keyboard and mouse</h3><p><kbd>W A S D</kbd> move, <kbd>Shift</kbd> sprint, <kbd>Space</kbd> jump, <kbd>C</kbd> crouch or slide, left click fire, right click aim, <kbd>R</kbd> reload, <kbd>G</kbd> grenade, <kbd>1</kbd> to <kbd>7</kbd> or wheel for weapons, <kbd>B</kbd> shop between waves, <kbd>Esc</kbd> pause.</p></div>
+  <div><h3>Phone</h3><p>Left thumb moves; push all the way to sprint. Right thumb looks around. Drag on the fire button to shoot and aim together. Tap the ammo counter to swap between primary, secondary and blade. The knife button slashes at any time. Crouch while sprinting to slide.</p></div>
+  <div><h3>Keyboard and mouse</h3><p><kbd>W A S D</kbd> move, <kbd>Shift</kbd> sprint, <kbd>Space</kbd> jump, <kbd>C</kbd> crouch or slide, left click fire, right click aim, <kbd>R</kbd> reload, <kbd>G</kbd> grenade, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or wheel for weapons, <kbd>V</kbd> blade, <kbd>B</kbd> shop between waves, <kbd>Esc</kbd> pause.</p></div>
   <div><h3>Staying alive</h3><p>Health returns when you stay out of fire. Red eyes mean that soldier is about to shoot. A red line is a marksman, so break the line. Headshots pay more. Stairs lead to the parking deck roof.</p></div>
+  <div><h3>Sniper contracts</h3><p>Read the description, scan the crowd, and hit only the person who fits every clue. Zoom button changes the scope, hold the breath button to steady it. In wind, aim against it. On a computer: right click scope, <kbd>Z</kbd> zoom, <kbd>Shift</kbd> breath.</p></div>
 </div></section>
 
 <section id="pause" class="scr" hidden><h2>Paused</h2><div class="stack"><button class="go" id="resume">Resume</button><button id="pSet">Settings</button><button id="pHow">Controls</button><button id="quit">Leave run</button></div></section>

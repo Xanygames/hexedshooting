@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, paint } from './gear.js';
 import { shot, play } from './audio.js';
-import { snap } from './pixel.js';
+import { bakeSheet, spriteMesh, ambient } from './sprites.js';
 
 export const TYPES = {
   raider:   { name: 'Raider', hp: 72, spd: 3.3, range: 24, burst: 3, gap: .13, cd: [1.1, 2.2], dmg: 6, acc: .52, coin: 15, up: 'rifle', cloth: 0xb9a27a, trim: 0xffa03a, s: 1 },
@@ -151,32 +151,14 @@ export class Squad {
     for (const k in n) { M[k].count = Math.min(n[k], M[k].instanceMatrix.count); M[k].instanceMatrix.needsUpdate = true; M[k].instanceColor.needsUpdate = true; }
   }
 
-  // Photograph every pose from 8 sides into one sprite sheet, then ink an outline around each.
   bake(main, renderer) {
-    const CW = 96, CH = 80, COLS = 20, order = Object.keys(TYPES), cells = []; this.base = {};
+    const order = Object.keys(TYPES), cells = []; this.base = {};
     order.forEach(k => { this.base[k] = cells.length; const fly = TYPES[k].fly; for (let f = 0; f < (fly ? 1 : 5); f++) for (let d = 0; d < 8; d++) cells.push([k, f, d]); if (!fly) for (let f = 0; f < 3; f++) cells.push([k, 5 + f, 1]); });
-    const ROWS = Math.ceil(cells.length / COLS), w = CW * COLS, h = CH * ROWS, rt = new THREE.WebGLRenderTarget(w, h), cam = new THREE.OrthographicCamera(-1.32, 1.32, 1.1, -1.1, .1, 20), st = this.studio;
-    const sun = new THREE.DirectionalLight(0xffe6c8, 5), rim = new THREE.DirectionalLight(0xff9a70, 2.2); st.add(sun, rim, new THREE.HemisphereLight(0xcfd4ff, 0x8a6a70, 3.4)); const oc = renderer.getClearColor(new THREE.Color()), oa = renderer.getClearAlpha(), auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
-    renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.autoClear = false; rt.scissorTest = true;
-    cells.forEach(([k, f, d], i) => {
-      const t = TYPES[k], dead = f > 4 ? [.14, .27, .6][f - 5] : 0, a = d * Math.PI / 4; this.list = [{ type: k, t: { ...t, s: 1 }, x: 0, y: t.fly ? .9 : 0, z: 0, yaw: 0, walk: f < 4 ? f * Math.PI / 2 : 0, mv: f < 4 && !t.fly ? 1 : 0, flash: 0, wind: 0, pitch: 0, dead, fallF: -1, side: .3, vx: 0, vz: 0 }]; this.pose();
-      cam.position.set(Math.sin(a) * 6, 1.45, Math.cos(a) * 6); cam.lookAt(0, .95, 0); sun.position.set(Math.sin(a - .8) * 5, 6, Math.cos(a - .8) * 5); rim.position.set(Math.sin(a + 2.4) * 5, 2, Math.cos(a + 2.4) * 5);
-      const x = (i % COLS) * CW, y = Math.floor(i / COLS) * CH; rt.viewport.set(x, y, CW, CH); rt.scissor.set(x, y, CW, CH); renderer.setRenderTarget(rt); renderer.render(st, cam);
-    });
-    const px = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(rt, 0, 0, w, h, px); renderer.setRenderTarget(null); renderer.autoClear = true; renderer.setClearColor(oc, oa); renderer.shadowMap.autoUpdate = auto; rt.dispose(); this.list = [];
-    // Linear light to screen values; magenta marks the glowing visor, stored as half alpha
-    const curve = new Uint8Array(256); for (let i = 0; i < 256; i++) curve[i] = Math.min(255, 255 * Math.pow(i / 255, 1 / 2.2)); const out = new Uint8Array(px.length);
-    for (let i = 0; i < px.length; i += 4) { if (px[i + 3] < 100) continue; if (px[i] > 200 && px[i + 1] < 90 && px[i + 2] > 200) { out[i] = out[i + 1] = out[i + 2] = 255; out[i + 3] = 128; continue; } for (let c = 0; c < 3; c++) out[i + c] = curve[px[i + c]]; out[i + 3] = 255; }
-    snap(out); const W4 = w * 4; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (out[i + 3] || px[i + 3] >= 100) continue; const cx = x % CW, cy = y % CH; if ((cx > 0 && px[i - 1] >= 100) || (cx < CW - 1 && px[i + 7] >= 100) || (cy > 0 && px[i - W4 + 3] >= 100) || (cy < CH - 1 && px[i + W4 + 3] >= 100)) { out[i] = 28; out[i + 1] = 18; out[i + 2] = 28; out[i + 3] = 255; } }
-    const tex = new THREE.DataTexture(out, w, h); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true; this.sheet = { out, w, h };
-    const q = new THREE.PlaneGeometry(2.64, 2.2); q.translate(0, .95, 0); const g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); const A = (n, s) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); b.setUsage(THREE.DynamicDrawUsage); return b; }; g.setAttribute('at', A(44, 4)); g.setAttribute('cell', A(44, 2)); g.setAttribute('eye', A(44, 4));
-    this.su = { map: { value: tex }, light: { value: new THREE.Color(1, 1, 1) }, fogC: { value: main.fog.color }, fogD: { value: .01 }, grid: { value: new THREE.Vector2(1 / COLS, 1 / ROWS) } };
-    this.sp = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.su, side: THREE.DoubleSide,
-      vertexShader: 'attribute vec4 at,eye;attribute vec2 cell;uniform vec2 grid;varying vec2 v;varying vec4 e;varying float d;void main(){v=(cell+uv)*grid;e=eye;vec2 to=normalize(cameraPosition.xz-at.xz);vec3 p=at.xyz+(vec3(to.y,0.,-to.x)*position.x+vec3(0.,position.y,0.))*at.w;vec4 m=viewMatrix*vec4(p,1.);d=-m.z;gl_Position=projectionMatrix*m;}',
-      fragmentShader: 'uniform sampler2D map;uniform vec3 light,fogC;uniform float fogD;varying vec2 v;varying vec4 e;varying float d;void main(){vec4 c=texture2D(map,v);if(c.a<.25)discard;vec3 o=c.rgb*light;if(c.a<.75)o=e.rgb*1.6;else o=mix(o,vec3(1.),e.a);float f=1.-exp(-fogD*fogD*d*d);gl_FragColor=vec4(mix(o,fogC,f*.8),1.);}' })); this.sp.frustumCulled = false; main.add(this.sp); this.cols = COLS;
+    const sheet = this.sheet = bakeSheet(renderer, this.studio, cells.map(c => c[2]), ([k, f]) => { const t = TYPES[k], dead = f > 4 ? [.14, .27, .6][f - 5] : 0; this.list = [{ type: k, t: { ...t, s: 1 }, x: 0, y: t.fly ? .9 : 0, z: 0, yaw: 0, walk: f < 4 ? f * Math.PI / 2 : 0, mv: f < 4 && !t.fly ? 1 : 0, flash: 0, wind: 0, pitch: 0, dead, fallF: -1, side: .3, vx: 0, vz: 0 }]; this.pose(); }, cells, { cw: 96, ch: 80, cols: 20 });
+    this.list = []; this.sp = spriteMesh(main, sheet, 44); this.su = this.sp.material.uniforms; this.cols = sheet.cols;
   }
   draw(P, cam) {
-    const g = this.sp.geometry.attributes, c = this.w.cur, C = new THREE.Color(); this.su.light.value.copy(c.sun).multiplyScalar(c.sunI * .16).add(C.copy(c.hemi).multiplyScalar(c.hemiI * .3)).addScalar(.42); this.su.fogD.value = c.fogD; let n = 0, bi = 0, li = 0; const lp = this.lasers.geometry.attributes.position;
+    const g = this.sp.geometry.attributes, c = this.w.cur, C = new THREE.Color(); ambient(this.su, c); let n = 0, bi = 0, li = 0; const lp = this.lasers.geometry.attributes.position;
     for (const e of this.list) {
       if (n >= 44) break; const t = e.t, a = Math.atan2(cam.x - e.x, cam.z - e.z) - e.yaw, d = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; let i = this.base[e.type];
       if (t.fly) i += d; else if (e.dead) i += 40 + (e.dead < .16 ? 0 : e.dead < .32 ? 1 : 2); else i += (e.wind > 0 || e.burst > 0 || e.mv < .15 ? 4 : Math.floor(((e.walk % 6.2832) + 6.2832 + .785) / 1.5708) % 4) * 8 + d;

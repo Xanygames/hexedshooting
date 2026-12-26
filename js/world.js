@@ -277,6 +277,7 @@ export class World {
   }
   solid(x, z, w, d, y0, y1) { this.boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0, y1 }); }
   sign(i, x, y, z, w, ry) {
+    (this.spots ||= []).push({ name: this.M.signs[i][0], x, z });
     const g = new THREE.PlaneGeometry(w, w / 4).toNonIndexed(), t = g.attributes.uv, c = i % 2, r = i >> 1;
     for (let k = 0; k < t.count; k++) t.setXY(k, (c + t.getX(k)) / 2, 1 - (r + 1 - t.getY(k)) / 8);
     const s = Math.sin(ry), co = Math.cos(ry);
