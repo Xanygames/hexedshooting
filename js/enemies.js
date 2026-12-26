@@ -88,7 +88,7 @@ export class Squad {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i], t = e.t; e.flash = Math.max(0, e.flash - dt * 7);
       if (e.dead) { e.dead += dt; if (t.fly) { e.vy = (e.vy || 0) - 12 * dt; e.y += e.vy * dt; e.yaw += dt * 9; if (e.y < W.floor(e.x, e.z, e.y + .5) + .2) { this.fx.boom(e.x, e.y, e.z, 1.6); ctx.boom(e.x, e.z, .5); this.list.splice(i, 1); } continue; } e.x += e.vx * dt; e.z += e.vz * dt; e.vx *= Math.exp(-5 * dt); e.vz *= Math.exp(-5 * dt); if (e.dead > 5) e.y -= dt * .5; if (e.dead > 7) this.list.splice(i, 1); continue; }
-      const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz) || .01, ey = e.y + (t.fly ? 0 : 1.5 * t.s); if (d < 30) this.near++;
+      const T = t.z ? ctx.prey(e) : P, dx = T.x - e.x, dz = T.z - e.z, d = Math.hypot(dx, dz) || .01, ey = e.y + (t.fly ? 0 : 1.5 * t.s); if (d < 30) this.near++;
       if ((e.lt -= dt) <= 0) { e.lt = .22; e.los = d < 75 && W.clear(e.x, ey, e.z, P.x, P.y + P.eye - .1, P.z); if (e.los) e.seen = 2; }
       if (t.z) { ctx.zed(e, dt, dx, dz, d); continue; }
       e.seen -= dt;
@@ -176,7 +176,7 @@ export class Squad {
   }
   draw(P, cam) {
     const g = this.sp.geometry.attributes, c = this.w.cur, C = new THREE.Color(); ambient(this.su, c); let n = 0, bi = 0, li = 0; const lp = this.lasers.geometry.attributes.position;
-    for (const e of this.list) {
+    for (const e of this.mates?.length ? [...this.mates, ...this.list] : this.list) {
       if (n >= 44) break; const t = e.t, a = Math.atan2(cam.x - e.x, cam.z - e.z) - e.yaw, d = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; let i = this.base[e.type];
       if (t.fly) i += d; else if (e.dead) i += 40 + (e.dead < .16 ? 0 : e.dead < .32 ? 1 : 2); else i += (e.wind > 0 || e.burst > 0 || e.mv < .15 ? 4 : Math.floor(((e.walk % 6.2832) + 6.2832 + .785) / 1.5708) % 4) * 8 + d;
       g.at.setXYZW(n, e.x, e.y - (t.fly ? .95 : 0), e.z, t.s); g.cell.setXY(n, i % this.cols, Math.floor(i / this.cols)); C.set(e.wind > 0 ? 0xff2010 : t.trim || 0x7ff0e0); if (e.dead) C.multiplyScalar(.1); g.eye.setXYZW(n++, C.r, C.g, C.b, e.flash > .5 ? .6 : 0);

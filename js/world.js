@@ -671,10 +671,10 @@ export class World {
     }
   }
   cell(x, z) { const i = Math.floor(x + 60), j = Math.floor(z + 60); return i < 0 || j < 0 || i >= 120 || j >= 120 ? -1 : j * 120 + i; }
-  flow(px, pz) {
+  flow(px, pz, more = []) {
     const D = this.dist, H = this.h, N = 120; D.fill(1e9);
     const s = this.cell(px, pz); if (s < 0) return;
-    const buckets = [[s]]; D[s] = 0;
+    const buckets = [[s]]; D[s] = 0; for (const p of more) { const c = this.cell(p.x, p.z); if (c >= 0 && D[c]) { D[c] = 0; buckets[0].push(c); } }
     for (let b = 0; b < buckets.length; b++) {
       const q = buckets[b]; if (!q) continue;
       for (const c of q) {

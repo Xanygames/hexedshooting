@@ -52,7 +52,7 @@
   <div id="nadeD">Grenades <b>3</b></div>
   <div id="buffs"></div><div id="feed"></div><div id="cross"><i></i><i></i><i></i><i></i><em></em></div><div id="mark"><i></i><i></i><i></i><i></i></div><div id="dirs"></div><div id="nums"></div>
   <div id="banner"><b></b><span></span></div><div id="hint"></div>
-  <div id="zp"></div><button id="use" hidden></button>
+  <div id="zp"></div><div id="crew" hidden></div><button id="use" hidden></button>
   <div id="inter" hidden><button id="bShop">Shop</button><button id="bNext">Start wave <b></b></button></div>
 </div>
 
@@ -71,6 +71,8 @@
 
 <section id="perk" class="scr" hidden><h2>Wave cleared</h2><p>Pick one perk for this run</p><div id="cards"></div></section>
 
+<section id="room" class="scr" hidden><h2>Zombies</h2><div id="rPick"><button class="go zed" id="rSolo">Play solo</button><div class="rcol"><label>Gametag <span class="rtag"><input id="rName" maxlength="12" autocomplete="off" spellcheck="false"><button id="rDice" type="button">Random</button></span></label><button id="rHost">Open a room</button></div><div class="rcol"><label>Room code <input id="rCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"></label><button id="rJoin">Join room</button></div><p class="tip">Up to 4 players. Joining connects your devices directly, so players and the PeerJS matching server can see your IP address.</p></div><div id="rIn" hidden><p>Room code</p><b id="rBig"></b><button id="rShare">Share the link</button><div id="rList"></div><button class="go zed" id="rStart">Start</button></div><p id="rNote" role="status"></p><button id="rBack">Main menu</button></section>
+
 <section id="brief" class="scr" hidden></section>
 
 <section id="set" class="scr pane" hidden><header><h2>Settings</h2><button class="x" data-close>Done</button></header><div class="form">
@@ -87,7 +89,7 @@
   <div><h3>Phone</h3><p>Left thumb moves; push all the way to sprint. Right thumb looks around. Drag on the fire button to shoot and aim together. Tap the ammo counter to swap between primary, secondary and blade. The knife button slashes at any time. Crouch while sprinting to slide.</p></div>
   <div><h3>Keyboard and mouse</h3><p><kbd>W A S D</kbd> move, <kbd>Shift</kbd> sprint, <kbd>Space</kbd> jump, <kbd>C</kbd> crouch or slide, left click fire, right click aim, <kbd>R</kbd> reload, <kbd>G</kbd> grenade, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or wheel for weapons, <kbd>V</kbd> blade, <kbd>B</kbd> shop between waves, <kbd>Esc</kbd> pause.</p></div>
   <div><h3>Staying alive</h3><p>Health returns when you stay out of fire. Red eyes mean that soldier is about to shoot. A red line is a marksman, so break the line. Headshots pay more. Stairs lead to the parking deck roof.</p></div>
-  <div><h3>Zombies</h3><p>Hits and kills earn points; blade kills pay most. Tap the button that appears near doors, wall weapons, the mystery box, perk machines and broken windows (hold it to repair). Start the generator in the laboratory to power the perks and the Forge. On a computer, hold <kbd>F</kbd>.</p></div>
+  <div><h3>Zombies</h3><p>Hits and kills earn points; blade kills pay most. Tap the button that appears near doors, wall weapons, the mystery box, perk machines and broken windows (hold it to repair). Start the generator in the laboratory to power the perks and the Forge. On a computer, hold <kbd>F</kbd>. With friends: open a room and share the code. If a friend goes down, stand next to them and hold the button to lift them up.</p></div>
   <div><h3>Sniper contracts</h3><p>Read the description, scan the crowd, and hit only the person who fits every clue. Zoom button changes the scope, hold the breath button to steady it. In wind, aim against it. On a computer: right click scope, <kbd>Z</kbd> zoom, <kbd>Shift</kbd> breath.</p></div>
 </div></section>
 

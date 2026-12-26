@@ -12,6 +12,8 @@ Serve the folder with any web server and open `index.html`. On GitHub Pages: Set
 - `js/enemies.js` enemies and their sprites
 - `js/gear.js` weapons, attachments and perks
 - `js/ward.js` zombies mode: the ward map, rounds, points, shop spots
+- `js/coop.js` co-op rooms for zombies: up to 4 players, joined by a room code
+- `js/peerjs.min.js` PeerJS 1.5.5 (MIT), connects the players
 - `js/sniper.js` sniper contracts mode
 - `js/sprites.js` turns 3D figures into 2D sprites
 - `js/pixel.js` palette, pixel icons, screen pass
