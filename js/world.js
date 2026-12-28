@@ -1,6 +1,8 @@
 // The Dead District: textures, buildings, props, sky, weather, collision and enemy path-finding.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { REAL, AIR, layer } from './look.js';
+import { buildWilds, buildSnow } from './wilds.js';
 import { pixelate, pixelText, art, crisp } from './pixel.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -26,7 +28,7 @@ export function canvas(w, h, draw) {
 }
 // px = texture width in pixels after shrinking to pixel art
 export function tex(c, { srgb = true, repeat = true, px = 0 } = {}) {
-  if (px) c = pixelate(c, px, Math.round(px * c.height / c.width), srgb);
+  if (REAL) px = 0; if (px) c = pixelate(c, px, Math.round(px * c.height / c.width), srgb);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -77,7 +79,8 @@ function makeMaterials() {
     blotch(g, w, h, 11, 'rgba(0,18,0,.95)', 35, 95);
     blotch(g, w, h, 6, 'rgba(0,8,0,1)', 25, 60);
   });
-  M.road = std({ map: tex(asphalt, { px: 128 }), roughnessMap: tex(wet, { srgb: false, px: 64 }), roughness: 1, metalness: .12, envMapIntensity: 1.5 });
+  if (REAL) { M.road = layer(std({ roughness: .62, metalness: .05 }), { detail: 'road', scale: .16, snow: 1.02, bump: .05, base: 1.5 }); M.pave = layer(std({ roughness: .85 }), { scale: .3, snow: 1.35, bump: .03 }); M.concrete = layer(std({ roughness: .9 }), { scale: .24, bump: .03 }); }
+  else M.road = std({ map: tex(asphalt, { px: 128 }), roughnessMap: tex(wet, { srgb: false, px: 64 }), roughness: 1, metalness: .12, envMapIntensity: 1.5 });
 
   const pave = canvas(512, 512, (g, w, h) => {
     g.fillStyle = '#8b8580'; g.fillRect(0, 0, w, h);
@@ -89,7 +92,7 @@ function makeMaterials() {
     blotch(g, w, h, 12, 'rgba(35,28,28,.35)', 30, 90);
     crack(g, w, h, 5, 'rgba(40,34,34,.6)');
   });
-  M.pave = std({ map: tex(pave, { px: 128 }), roughness: .82, metalness: 0 });
+  M.pave ||= std({ map: tex(pave, { px: 128 }), roughness: .82, metalness: 0 });
 
   const conc = canvas(512, 512, (g, w, h) => {
     g.fillStyle = '#b1aaa3'; g.fillRect(0, 0, w, h);
@@ -99,7 +102,7 @@ function makeMaterials() {
     g.strokeStyle = 'rgba(50,44,42,.45)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
     crack(g, w, h, 4, 'rgba(50,42,40,.5)');
   });
-  M.concrete = std({ map: tex(conc, { px: 96 }), roughness: .88, metalness: 0 });
+  M.concrete ||= std({ map: tex(conc, { px: 96 }), roughness: .88, metalness: 0 });
 
   const corr = canvas(256, 256, (g, w, h) => {
     for (let x = 0; x < w; x += 32) {
@@ -120,6 +123,9 @@ function makeMaterials() {
   for (const n of ['tree', 'tree2']) M[n] = std({ map: crisp(art(n)), alphaTest: .5, side: THREE.DoubleSide, roughness: 1, emissive: 0xffffff, emissiveMap: crisp(art(n)), emissiveIntensity: .1 });
   for (const n of ['tree', 'tree2']) M[n].onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; // same light on both sides of the card
   M.mark = std({ roughness: .7, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+
+  M.wood = M.plain;
+  if (REAL) { layer(M.corrugated, { detail: 'steel', scale: .22, amount: .85, base: 1.9 }); M.wood = layer(std({ roughness: .85 }), { detail: 'wood', scale: .5, bump: .012, base: 2 }); M.plain = layer(std({ roughness: .82 }), { detail: 'cloth', scale: .8, amount: .55, snow: .9, bump: .006 }); layer(M.metal, { detail: 'steel', scale: .5, amount: .8, snow: .8, bump: .01, base: 1.7 }); M.metal.roughness = .5; M.metal.metalness = .55; layer(M.paint, { detail: 'paint', scale: .28, amount: .7, snow: 1.2, bump: .006, base: 1.45 }); M.paint.roughness = .42; }
 
   // Facades: colour, lit windows (emissive), and a mirror finish for the glass.
   const styles = [
@@ -167,7 +173,7 @@ function makeMaterials() {
       for (const q of wins) { g.fillStyle = 'rgb(0,30,215)'; g.fillRect(q.x, q.y, q.w, q.h); }
     });
     const mrt = tex(mr, { srgb: false, px: 128 });
-    return std({ map: tex(col, { px: 128 }), emissiveMap: tex(em, { px: 128 }), emissive: 0xffffff, emissiveIntensity: .8, roughnessMap: mrt, metalnessMap: mrt, roughness: 1, metalness: 1 });
+    return layer(std({ map: tex(col, { px: 128 }), emissiveMap: tex(em, { px: 128 }), emissive: 0xffffff, emissiveIntensity: .8, roughnessMap: mrt, metalnessMap: mrt, roughness: 1, metalness: REAL ? .8 : 1 }), { scale: .2, amount: .75, bump: .02 });
   });
 
   // Street-level shopfronts: 4 bays of 3 m.
@@ -196,7 +202,7 @@ const word = ['HEXED', '', '', 'DD-13'][i]; if (word) { g.imageSmoothingEnabled 
     const gr = g.createLinearGradient(0, 30, 0, 240); gr.addColorStop(0, '#ffb763'); gr.addColorStop(1, '#4a2510');
     g.fillStyle = gr; g.fillRect(256 + 18, 34, 106, 206); g.fillRect(256 + 131, 34, 107, 206);
   });
-  M.shop = std({ map: tex(shop, { px: 256 }), emissiveMap: tex(shopEm, { px: 256 }), emissive: 0xffffff, emissiveIntensity: .85, roughness: .7, metalness: .1 });
+  M.shop = layer(std({ map: tex(shop, { px: 256 }), emissiveMap: tex(shopEm, { px: 256 }), emissive: 0xffffff, emissiveIntensity: .85, roughness: .7, metalness: .1 }), { scale: .3, amount: .55, bump: .01 });
 
   // Sign atlas, 2 columns by 8 rows.
   M.signs = [
@@ -205,10 +211,10 @@ const word = ['HEXED', '', '', 'DD-13'][i]; if (word) { g.imageSmoothingEnabled 
     ['KEDAI TELEFON', '#122', '#ffd23f'], ['GYM BESI', '#ffdf4a', '#1b1b22'], ['KARAOKE', '#7ff5e4', '#2a1140'], ['HEXED ARMS', '#ffe3c2', '#e2502a'],
     ['PARKING', '#ffffff', '#2456a5'], ['BURGER BAKAR', '#fff0c0', '#c2461d'], ['NO ENTRY', '#ffffff', '#c22626'], ['ZON KUARANTIN', '#1c1500', '#ffc21a']
   ];
-  const signC = canvas(320, 320, g => {
+  const Q = REAL ? 3 : 1, signC = canvas(320 * Q, 320 * Q, g => { g.scale(Q, Q);
     M.signs.forEach(([t, fg, bg], i) => {
       const x = (i % 2) * 160, y = (i >> 1) * 40; g.fillStyle = '#1c121c'; g.fillRect(x, y, 160, 40); g.fillStyle = fg; g.fillRect(x + 2, y + 2, 156, 36); g.fillStyle = bg; g.fillRect(x + 4, y + 4, 152, 32);
-      g.drawImage(pixelText(152, 32, t.length > 9 ? 8 : 16, t, fg), x + 4, y + 4);
+      g.drawImage(pixelText(152, 32, t.length > 9 ? 8 : 16, t, fg), x + 4, y + 4, 152, 32);
     });
   });
   M.sign = new THREE.MeshBasicMaterial({ map: (() => { const t = crisp(signC); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t; })(), vertexColors: true });
@@ -234,12 +240,23 @@ export const MOODS = {
   hunt:  { top: C(0x140a24), mid: C(0x4a2a6a), low: C(0xa04a7a), sun: C(0xd0a0ff), sunI: 1.8, hemi: C(0xa898d8), ground: C(0x5a4a58), hemiI: 2.4, fog: C(0x5a3a6a), fogD: .028, glow: 1.5, rain: .5, el: .8 }
 };
 
+// Realistic look: clear golden hour first, then the fog comes in
+if (REAL) {
+  const mood = (n, o) => Object.assign(MOODS[n], o);
+  mood('dusk', { top: C(0x2c4a7c), mid: C(0xb58a78), low: C(0xffb468), sun: C(0xffb070), sunI: 6.2, hemi: C(0x8fa6d8), ground: C(0x6a6470), hemiI: 1.25, fog: C(0xb3a29c), fogD: .0042, low2: .05, air: C(0xd07a38), glow: .7, snow: .35, el: .4 });
+  mood('night', { top: C(0x060d22), mid: C(0x14264a), low: C(0x2f4468), sun: C(0xa8c4ff), sunI: 2.2, hemi: C(0x5f7cb8), ground: C(0x2c3448), hemiI: 1.15, fog: C(0x24324e), fogD: .008, low2: .07, air: C(0x16243f), glow: 1.6, snow: .45, el: .62 });
+  mood('storm', { top: C(0x59646f), mid: C(0x7f8a94), low: C(0xa4acb2), sun: C(0xd8e2ea), sunI: 1.3, hemi: C(0xb4c2d0), ground: C(0x7c838c), hemiI: 1.7, fog: C(0x98a2aa), fogD: .021, low2: .07, air: C(0x1c1e20), glow: 1.2, rain: 0, snow: 1, el: .8 });
+  mood('blood', { top: C(0x1c1524), mid: C(0x7c3428), low: C(0xff7a38), sun: C(0xff7440), sunI: 5.4, hemi: C(0x9a7080), ground: C(0x4b2c30), hemiI: 1.25, fog: C(0x7a4238), fogD: .009, low2: .075, air: C(0xc0481c), glow: 1.4, snow: .55, el: .36 });
+  mood('haunt', { top: C(0x060d18), mid: C(0x16283a), low: C(0x3a5468), sun: C(0xb4d0ff), sunI: 4, hemi: C(0x9fb2c8), ground: C(0x8a7a66), hemiI: 3.1, fog: C(0x32424e), fogD: .012, low2: .05, air: C(0x1a2a3a), glow: 1.4, snow: .4, el: .85 });
+  mood('hunt', { top: C(0x120c18), mid: C(0x3a2436), low: C(0x7a4450), sun: C(0xe0b8c0), sunI: 2.4, hemi: C(0x9486a0), ground: C(0x7a6058), hemiI: 2.9, fog: C(0x4a3a44), fogD: .03, low2: .09, air: C(0x5a2426), glow: 1.4, rain: 0, snow: .7, el: .8 });
+}
+
 export class World {
   constructor(scene, renderer) {
     this.scene = scene; this.renderer = renderer;
     this.boxes = []; this.bag = new Map(); this.barrelSpots = []; this.lamps = []; this.crates = [];
     this.M = makeMaterials();
-    this.buildSky(); this.buildCity(); this.flush(); this.buildLamps(); this.buildRain(); this.buildGrid();
+    this.buildSky(); this.buildCity(); this.flush(); this.buildLamps(); this.buildRain(); if (REAL) { this.wilds = buildWilds(this); this.flakes = buildSnow(this.scene); } this.buildGrid();
     this.setMood('dusk', true);
   }
 
@@ -301,7 +318,7 @@ export class World {
 
   /* --- the city --- */
   buildCity() {
-    const M = this.M;
+    const M = this.M, low = n => REAL ? 3 + n % 2 : n;
     const ground = new THREE.PlaneGeometry(130, 130).toNonIndexed();
     for (let i = 0, t = ground.attributes.uv; i < t.count; i++) t.setXY(i, t.getX(i) * 16, t.getY(i) * 16);
     this.put(M.road, ground, 0xffffff, 0, 0, 0, 0, -Math.PI / 2);
@@ -328,13 +345,13 @@ export class World {
       if (!edgeX && !edgeZ) return;
       const bx0 = i === 3 ? x0 + 3 : x0, bx1 = i === 0 ? x1 - 3 : x1, bz0 = j === 3 ? z0 + 3 : z0, bz1 = j === 0 ? z1 - 3 : z1;
       const w = bx1 - bx0, d = bz1 - bz0;
-      if (edgeX && edgeZ) this.building((bx0 + bx1) / 2, (bz0 + bz1) / 2, w, d, 6 + (R() * 4 | 0));
-      else if (edgeX) { const s = pick([9, 12, 15]); this.building((bx0 + bx1) / 2, bz0 + s / 2, w, s, 3 + (R() * 6 | 0)); this.building((bx0 + bx1) / 2, bz0 + s + (24 - s) / 2, w, 24 - s, 3 + (R() * 6 | 0)); }
-      else { const s = pick([9, 12, 15]); this.building(bx0 + s / 2, (bz0 + bz1) / 2, s, d, 3 + (R() * 6 | 0)); this.building(bx0 + s + (24 - s) / 2, (bz0 + bz1) / 2, 24 - s, d, 3 + (R() * 6 | 0)); }
+      if (edgeX && edgeZ) this.building((bx0 + bx1) / 2, (bz0 + bz1) / 2, w, d, low(6 + (R() * 4 | 0)));
+      else if (edgeX) { const s = pick([9, 12, 15]); this.building((bx0 + bx1) / 2, bz0 + s / 2, w, s, low(3 + (R() * 6 | 0))); this.building((bx0 + bx1) / 2, bz0 + s + (24 - s) / 2, w, 24 - s, low(3 + (R() * 6 | 0))); }
+      else { const s = pick([9, 12, 15]); this.building(bx0 + s / 2, (bz0 + bz1) / 2, s, d, low(3 + (R() * 6 | 0))); this.building(bx0 + s + (24 - s) / 2, (bz0 + bz1) / 2, 24 - s, d, low(3 + (R() * 6 | 0))); }
     }));
 
     // Distant skyline in the haze
-    for (let i = 0; i < 64; i++) {
+    if (!REAL) for (let i = 0; i < 64; i++) {
       const a = i / 64 * 6.283, q = rr(85, 150), h = rr(22, 74), w = (3 + (R() * 4 | 0)) * 3;
       this.box(pick(M.facade), Math.cos(a) * q, 0, Math.sin(a) * q, w, h, w, 0x9a8f96, { uv: 12, uvh: 13.6, solid: false, flatTop: true });
     }
@@ -457,7 +474,7 @@ export class World {
   }
   // Trees are flat pixel drawings on two crossed cards
   tree(x, y, z) {
-    this.solid(x, z, .4, .4, y, y + 3); const m = R() < .5 ? this.M.tree : this.M.tree2, a = rr(0, 1.5), h = rr(5, 6);
+    this.solid(x, z, .4, .4, y, y + 3); if (REAL) { (this.pines ||= []).push([x, y, z, rr(5, 7)]); return; } const m = R() < .5 ? this.M.tree : this.M.tree2, a = rr(0, 1.5), h = rr(5, 6);
     for (const k of [0, Math.PI / 2]) { const g = this.put(m, new THREE.PlaneGeometry(h * .77, h), 0xffffff, x, y + h / 2, z, a + k), n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
   }
 
@@ -494,7 +511,7 @@ export class World {
     for (const s of [-1, 1]) this.box(this.M.metal, x, y + (s > 0 ? 2.5 : 0), z, w + .08, .12, d + .08, color, { solid: false });
   }
   crate(x, z, s = 1.1, y = .15) {
-    const M = this.M; this.box(M.plain, x, y, z, s, s, s, 0xa87647);
+    const M = this.M; this.box(M.wood, x, y, z, s, s, s, 0xa87647);
     for (const a of [-1, 1]) for (const b of [-1, 1]) { this.box(M.plain, x + a * (s / 2 - .06), y, z + b * (s / 2 - .06), .16, s + .03, .16, 0x7b5230, { solid: false }); this.box(M.plain, x, y + (a > 0 ? s - .12 : 0), z + b * (s / 2 - .05), s + .02, .13, .13, 0x7b5230, { solid: false }); }
   }
   barrier(x, z, along) {
@@ -551,11 +568,11 @@ export class World {
 
   /* --- sky and light --- */
   buildSky() {
-    this.u = { top: { value: C(0) }, mid: { value: C(0) }, low: { value: C(0) }, sun: { value: C(0) }, dir: { value: new THREE.Vector3() }, t: { value: 0 }, flash: { value: 0 } };
+    this.u = { top: { value: C(0) }, mid: { value: C(0) }, low: { value: C(0) }, sun: { value: C(0) }, dir: { value: new THREE.Vector3() }, t: { value: 0 }, flash: { value: 0 }, haze: { value: C(0) }, glow: AIR.airGlow };
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-      fragmentShader: `precision highp float;varying vec3 d;uniform vec3 top,mid,low,sun,dir;uniform float t,flash;
+      fragmentShader: `precision highp float;varying vec3 d;uniform vec3 haze,glow;uniform vec3 top,mid,low,sun,dir;uniform float t,flash;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.1+3.7;a*=.5;}return s;}
@@ -564,6 +581,7 @@ export class World {
         float s=max(dot(v,dir),0.);c+=sun*(pow(s,6.)*.32+pow(s,60.)*.7);c+=sun*3.*smoothstep(.9985,.9992,s);
         vec2 q=v.xz/(y+.16);float k=smoothstep(.45,.85,fbm(q*1.1+vec2(t*.012,0.)));
         vec3 cl=mix(mid*.55,low*1.15+sun*.25*pow(s,3.),smoothstep(.4,.95,fbm(q*2.3+9.)));c=mix(c,cl,k*.8*smoothstep(.02,.2,y));
+        ${REAL ? 'c=mix(c,haze+glow*(s*s*.35+pow(s,14.)*.6),1.-smoothstep(-.02,.2,v.y));' : ''}
         c+=flash*vec3(.7,.85,1.);gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -575,7 +593,7 @@ export class World {
     this.scene.add(this.sunL, this.sunL.target);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); this.scene.add(this.hemi);
     this.scene.fog = new THREE.FogExp2(0xffffff, .01);
-    this.cur = { top: C(0), mid: C(0), low: C(0), sun: C(0), hemi: C(0), ground: C(0), fog: C(0), sunI: 1, hemiI: 1, fogD: .01, glow: 1, rain: 0, el: .45 };
+    this.cur = { top: C(0), mid: C(0), low: C(0), sun: C(0), hemi: C(0), ground: C(0), fog: C(0), sunI: 1, hemiI: 1, fogD: .01, glow: 1, rain: 0, el: .45, ...REAL && { low2: 0, air: C(0), snow: 0 } };
     this.pm = new THREE.PMREMGenerator(this.renderer); this.moodT = 1;
   }
   setMood(name, now = false) {
@@ -587,7 +605,7 @@ export class World {
     const c = this.cur, a = this.from, b = this.to;
     for (const n in c) if (c[n].isColor) c[n].lerpColors(a[n], b[n], k); else c[n] = a[n] + (b[n] - a[n]) * k;
     for (const n of ['top', 'mid', 'low', 'sun']) this.u[n].value.copy(c[n]);
-    this.u.dir.value.set(-1, c.el, -.42).normalize();
+    this.u.dir.value.set(-1, c.el, REAL ? -.2 : -.42).normalize(); if (REAL) { AIR.airSun.value.copy(this.u.dir.value); AIR.airGlow.value.copy(c.air); AIR.airLow.value.x = c.low2; this.u.haze.value.copy(c.fog); }
     this.sunL.color.copy(c.sun); this.sunL.intensity = c.sunI; this.hemi.color.copy(c.hemi); this.hemi.groundColor.copy(c.ground); this.hemi.intensity = c.hemiI;
     this.scene.fog.color.copy(c.fog); this.scene.fog.density = c.fogD;
     for (const f of this.M.facade) f.emissiveIntensity = c.glow; this.M.shop.emissiveIntensity = c.glow;
@@ -597,7 +615,7 @@ export class World {
     const s = new THREE.Scene(), old = this.sky.parent; s.add(this.sky);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 12), new THREE.MeshBasicMaterial({ color: this.cur.ground })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.6; s.add(floor);
     const rt = this.pm.fromScene(s, .02, .1, 100); old.add(this.sky);
-    this.env?.dispose(); this.env = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = .75;
+    this.env?.dispose(); this.env = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = REAL ? .55 : .75;
   }
 
   buildRain() {
@@ -614,6 +632,7 @@ export class World {
   update(dt, cam) {
     this.u.t.value += dt; this.u.flash.value *= Math.exp(-dt * 7);
     if (this.moodT < 1) { this.moodT = Math.min(1, this.moodT + dt / 4); this.applyMood(this.moodT * this.moodT * (3 - 2 * this.moodT)); if (this.moodT === 1) this.bakeEnv(); }
+    if (REAL) { const t = this.u.t.value; AIR.airLow.value.x = this.cur.low2 * (1 + .45 * Math.sin(t * .11) + .2 * Math.sin(t * .27 + 1)); const c = cam.position, o = AIR.airIn.value; this.flakes.tick(t, c, c.y < 4.1 && c.x > o.x && c.x < o.y && c.z > o.z && c.z < o.w ? 0 : this.cur.snow); }
     this.rain.visible = this.cur.rain > .02; this.rainU.t.value += dt; this.rainU.a.value = this.cur.rain; this.rainU.c.value.copy(cam.position);
     let struck = false; if (this.cur.rain > .9 && Math.random() < dt * .09) { this.u.flash.value = .9; struck = true; }
     // Snap the shadow camera to whole texels so shadows do not swim

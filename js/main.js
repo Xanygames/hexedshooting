@@ -7,6 +7,8 @@ import { Ward } from './ward.js';
 import { Coop } from './coop.js';
 import { Squad, TYPES } from './enemies.js';
 import { FX } from './fx.js';
+import { REAL, PhotoScreen, wrap } from './look.js';
+import { icon, badge } from './icons.js';
 import { PixelScreen, art, url, crisp, face } from './pixel.js';
 import { A, shot, boom as boomSnd, play, score } from './audio.js';
 
@@ -16,7 +18,7 @@ const show = (id, on) => { $(id).hidden = !on; };
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'hexedshooting.v1';
-const save = { coins: 0, best: 0, bestScore: 0, kills: 0, owned: ['carbine', 'pistol'], lv: {}, diff: 1, run: null, slots: { p: 'carbine', s: 'pistol', m: 'knife' }, att: [], fit: {}, snipe: { lv: 1, stars: 0 }, set: { sens: 1, ads: .8, q: 'auto', assist: 1, auto: true, sound: true, ctl: 'auto' } };
+const save = { coins: 0, best: 0, bestScore: 0, kills: 0, owned: ['carbine', 'pistol'], lv: {}, diff: 1, run: null, slots: { p: 'carbine', s: 'pistol', m: 'knife' }, att: [], fit: {}, snipe: { lv: 1, stars: 0 }, set: { sens: 1, ads: .8, q: 'auto', assist: 1, auto: true, sound: true, ctl: 'auto', look: 'real' } };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { Object.assign(save, s, { set: { ...save.set, ...s.set }, slots: { ...save.slots, ...s.slots }, snipe: { ...save.snipe, ...s.snipe } }); } } catch { /* storage unavailable: play without saving */ }
 for (const id of ['carbine', 'pistol', 'knife']) if (!save.owned.includes(id)) save.owned.push(id);
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* same */ } };
@@ -30,7 +32,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 await Promise.race([document.fonts?.load('16px "Press Start 2P"').catch(() => { }), new Promise(r => setTimeout(r, 1800))]); // shop signs are painted with this face
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, 1, .05, 420); cam.rotation.order = 'YXZ'; scene.add(cam);
 const world = new World(scene, renderer), fx = new FX(scene), squad = new Squad(scene, world, fx, renderer), guns = buildGuns();
-const rig = new THREE.Group(); rig.scale.setScalar(.42); cam.add(rig); const fillL = new THREE.PointLight(0xffe2c4, .55, 3, 1.2); fillL.position.set(.3, .5, .3); cam.add(fillL);
+const rig = new THREE.Group(); rig.scale.setScalar(.42); cam.add(rig); const fillL = new THREE.PointLight(0xffe2c4, REAL ? 1 : .55, 3, 1.2); fillL.position.set(.3, .5, .3); cam.add(fillL);
 const muzzle = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: flashTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); muzzle.visible = false; muzzle.renderOrder = 9; rig.add(muzzle);
 for (const k in guns) { rig.add(guns[k].group); mount(guns[k], save.fit[k]); }
 // Slash trail: a tapered crescent, one per swing
@@ -39,12 +41,13 @@ const laserDot = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xff2a18, de
 function flashTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64); const r = g.createRadialGradient(0, 0, 0, 0, 0, 34); r.addColorStop(0, '#fff'); r.addColorStop(.4, 'rgba(255,205,110,.9)'); r.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = r; g.fillRect(-64, -64, 128, 128); for (let i = 0; i < 7; i++) { g.rotate(.9 + (i % 3) * .1); const q = g.createLinearGradient(0, 0, 0, 60); q.addColorStop(0, 'rgba(255,230,160,.9)'); q.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(-7, 0); g.lineTo(0, 34 + (i * 37 % 26)); g.lineTo(7, 0); g.fill(); } return new THREE.CanvasTexture(c); }
 
 // The 3D world is drawn small, locked to the palette, then enlarged as hard pixels.
-const screen8 = new PixelScreen(renderer); let quality = 1, W = 1, H = 1, vfov = 70, noShadow = false;
+document.body.classList.toggle('real', REAL); if (REAL) renderer.toneMappingExposure = .92;
+const screen8 = REAL ? new PhotoScreen(renderer) : new PixelScreen(renderer); let detail = 1; let quality = 1, W = 1, H = 1, vfov = 70, noShadow = false;
 async function setQuality() {
   const q = save.set.q; quality = q === 'auto' ? 1 : +q; world.sunL.castShadow = quality > 0 && !noShadow; const sz = quality === 2 ? 1536 : 1024; if (world.sunL.shadow.mapSize.x !== sz) { world.sunL.shadow.mapSize.set(sz, sz); world.sunL.shadow.map?.dispose(); world.sunL.shadow.map = null; } resize();
 }
 function resize() {
-  W = innerWidth; H = innerHeight; const lines = [240, 340, 460][quality], k = lines / Math.min(W, H), w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k)); renderer.setPixelRatio(1); renderer.setSize(w, h, false); screen8.size(w, h);
+  W = innerWidth; H = innerHeight; const lines = REAL ? Math.min(innerHeight * devicePixelRatio, [380, 540, 800][quality] * detail) : [240, 340, 460][quality], k = lines / Math.min(W, H), w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k)); renderer.setPixelRatio(1); renderer.setSize(w, h, false); screen8.size(w, h);
   cam.aspect = W / H; vfov = clamp(2 * Math.atan(Math.tan(47 * Math.PI / 180) / cam.aspect) * 180 / Math.PI, 56, 76);
   show('turn', touchUI && H > W && state === 'play' && turnT > 0); document.body.classList.toggle('isT', touchUI);
 }
@@ -62,13 +65,13 @@ const pk = id => G.perks[id] || 0, spec = id => GUNS.find(g => g.id === id), sta
 /* ---------- barrels and pickups ---------- */
 const barrels = world.barrelSpots.map(([x, z]) => { const y = world.floor(x, z, .3), b = { x, z, y, hp: 40, up: true, box: { x0: x - .3, x1: x + .3, z0: z - .3, z1: z + .3, y0: y, y1: y + .95 } }; b.box.barrel = b; world.boxes.push(b.box); return b; });
 const bk = new Kit(); { const c = (r, h, y, col) => { const g = new THREE.CylinderGeometry(r, r, h, 14); bk.add(g, 0, y, 0, col); }; c(.3, .92, .47, 0xd23a20); c(.315, .05, .3, 0xa52a16); c(.315, .05, .64, 0xa52a16); c(.302, .16, .47, 0xffcf4a); c(.27, .02, .94, 0x6b2416); }
-const barrelM = new THREE.InstancedMesh(bk.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .35 }), barrels.length); barrelM.castShadow = true; barrelM.frustumCulled = false; scene.add(barrelM);
+const barrelM = new THREE.InstancedMesh(bk.geo(), wrap(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .35 }), { detail: 'steel', scale: 1.1, bump: .01, base: 1.8 }), barrels.length); barrelM.castShadow = true; barrelM.frustumCulled = false; scene.add(barrelM);
 const M4 = new THREE.Matrix4();
 function drawBarrels() { barrels.forEach((b, i) => { if (b.up) M4.makeTranslation(b.x, b.y, b.z); else M4.makeScale(0, 0, 0); barrelM.setMatrixAt(i, M4); }); barrelM.instanceMatrix.needsUpdate = true; }
 function resetBarrels() { for (const b of barrels) if (!b.up) { b.up = true; b.hp = 40; world.boxes.push(b.box); } drawBarrels(); }
 drawBarrels();
 const KIND = { ammo: [0xffc45a, 'Ammo'], health: [0x74f08c, 'Health'], armor: [0x6ff0d8, 'Armor'], double: [0xffe04a, 'Double coins'], insta: [0xff4a3a, 'One-hit kills'], nuke: [0xffffff, 'Airstrike'], fix: [0xc98a50, 'Repair'], coin: [0xffc45a, 'Coins'] };
-const PICT = { ammo: 'ammo', health: 'health', armor: 'shield', double: 'coin', insta: 'skull', nuke: 'bomb', fix: 'hammer' }, pictTex = {}; for (const k in PICT) pictTex[k] = crisp(art(PICT[k])); let picks = [];
+const PICT = { ammo: 'ammo', health: 'health', armor: 'shield', double: 'coin', insta: 'skull', nuke: 'bomb', fix: 'hammer' }, pictTex = {}; for (const k in PICT) pictTex[k] = REAL ? badge(PICT[k], { ammo: '#a8752a', health: '#a83232', armor: '#3a6a96', double: '#b08a20', insta: '#6a2a6e', nuke: '#3f5a34', fix: '#7a5232' }[k]) : crisp(art(PICT[k])); let picks = [];
 function drop(kind, x, z, y) { const g = new THREE.Group(), m = new THREE.Sprite(new THREE.SpriteMaterial({ map: pictTex[kind], alphaTest: .5, fog: false })), h = new THREE.Sprite(new THREE.SpriteMaterial({ map: world.M.poolTex, color: KIND[kind][0], blending: THREE.AdditiveBlending, depthWrite: false, opacity: .35 })); m.renderOrder = 7; m.scale.set(.58, .53, 1); h.scale.set(1.2, 1.2, 1); g.add(h, m); g.position.set(x, y + .6, z); scene.add(g); const p = { kind, g, m, y: y + .6, t: 24 }; picks.push(p); return p; }
 function clearPicks() { for (const p of picks) scene.remove(p.g); picks = []; }
 
@@ -268,7 +271,7 @@ let freeing = false; const lock = () => { try { $('view').requestPointerLock?.()
 function fullscreen() { A.init(); if (touchUI) { const f = document.documentElement; f.requestFullscreen?.({ navigationUI: 'hide' })?.then?.(() => screen.orientation?.lock?.('landscape')?.catch?.(() => { })).catch(() => { }); } }
 function begin(run, zed) {
   fullscreen(); if (G.z) { G.z.stop(); G.z = null; world.setMood('dusk', true); } barrelM.visible = !zed;
-  squad.list.length = 0; for (const o of proj) scene.remove(o.m); proj = []; clearPicks(); if (run) save.diff = run.diff; Object.assign(P, { x: 0, y: 0, z: 4, vx: 0, vy: 0, vz: 0, yaw: .5, pitch: 0, hp: 100, max: 100, armor: run?.armor || 0, crouch: false, slide: 0, since: 9, camY: 0, eye: 1.62 });
+  squad.list.length = 0; for (const o of proj) scene.remove(o.m); proj = []; clearPicks(); if (run) save.diff = run.diff; Object.assign(P, { x: 0, y: 0, z: 4, vx: 0, vy: 0, vz: 0, yaw: REAL ? 1.35 : .5, pitch: 0, hp: 100, max: 100, armor: run?.armor || 0, crouch: false, slide: 0, since: 9, camY: 0, eye: 1.62 });
   Object.assign(G, { wave: run?.w || 0, score: run?.score || 0, kills: run?.kills || 0, heads: run?.heads || 0, shots: 0, hits: 0, earned: 0, combo: 0, comboT: 0, best: 0, queue: [], perkT: 0, phase: 'rest', rest: 5, perks: { ...run?.perks }, nades: run?.nades ?? 3, gun: save.slots.p, prev: save.slots.s, quick: 0, swing: 0, spin: 0, reload: 0, equip: .42, bloom: 0, ads: 0, fireT: 0, buff: { double: 0, insta: 0 }, goal: null }); P.max = P.hp = 100 + 30 * pk('hp');
   for (const g of GUNS) { const s = stat(g.id); G.ammo[g.id] = { m: s.mag, r: g.melee ? Infinity : g.res }; } resetBarrels(); pips(); show('use', false); show('menu', false); show('over', false); show('inter', false); $('feed').replaceChildren(); turnT = 6; banner('Dead District', 'Hold the crossroads', 3); if (zed) { G.z = ward; ward.start(); pips(); P.max = P.hp = 100; flowT = 0; } drawMap(); go('play');
 }
@@ -279,7 +282,7 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 let tab = 'p', fitting = null;
 const equip = g => { const old = save.slots[g.slot]; save.slots[g.slot] = g.id; if (back === 'play' && G.gun === old) { G.gun = g.id; G.reload = 0; G.equip = .42; I.ads = false; } pips(); };
 const bars = (d, s, g) => { for (const [n, v] of g.melee ? [['Damage', s.dmg / 380], ['Speed', g.rpm / 140], ['Reach', s.range / 4]] : [['Damage', s.dmg * (g.pellets || 1) / 300 + .04], ['Fire rate', g.rpm / 1100], ['Magazine', s.mag / 90], ['Control', 1.05 - s.kick / 5]]) { const b = el('div', 'bar', n), i = el('i'), f = el('b'); f.style.width = clamp(v, .04, 1) * 100 + '%'; i.append(f); b.append(i); d.append(b); } };
-const pic = id => { const c = document.createElement('canvas'); c.width = 120; c.height = 50; c.getContext('2d').drawImage(thumbs[id], 0, 0); return c; };
+const pic = id => { const c = document.createElement('canvas'); c.width = thumbs[id].width; c.height = thumbs[id].height; c.getContext('2d').drawImage(thumbs[id], 0, 0); return c; };
 const btn = (cls, text, on, off) => { const b = el('button', cls, text); b.disabled = !!off; b.onclick = on; return b; };
 const spend = n => { save.coins -= n; play('buy'); };
 function shop() {
@@ -310,8 +313,8 @@ const coop = ward.net = new Coop({ ward, squad, P, G, I, save, store, begin, men
 const sniper = new Sniper({ scene, world, renderer, cam, fx, guns, rig, save, store, go, menu, resize, vfov: () => vfov });
 $('snipe').onclick = () => { fullscreen(); squad.list.length = 0; clearPicks(); muzzle.visible = laserDot.visible = false; trail.visible = false; show('menu', false); $('brief').replaceChildren(el('h2', '', 'Finding a rooftop')); show('brief', true); go('brief'); setTimeout(() => sniper.brief(), 60); }; $('snPause').onclick = pause; $('bPause').onclick = pause; $('bShop').onclick = () => open('shop', 'play'); $('bNext').onclick = () => { if (G.phase === 'rest') startWave(); }; $('ammo').onclick = () => cycle(1);
 for (const b of $('diff').children) b.onclick = () => { save.diff = +b.dataset.v; store(); play('ui'); menu(); };
-function loadSet() { const s = save.set; $('sSens').value = s.sens; $('sAds').value = s.ads; $('sQ').value = s.q; $('sAssist').value = s.assist; $('sAuto').checked = s.auto; $('sSound').checked = s.sound; $('sCtl').value = s.ctl; }
-for (const [id, k, f] of [['sSens', 'sens', e => +e.value], ['sAds', 'ads', e => +e.value], ['sQ', 'q', e => e.value], ['sAssist', 'assist', e => +e.value], ['sAuto', 'auto', e => e.checked], ['sSound', 'sound', e => e.checked], ['sCtl', 'ctl', e => e.value]]) $(id).addEventListener('input', e => { save.set[k] = f(e.target); store(); if (k === 'q') setQuality(); if (k === 'sound') A.set({ on: save.set.sound }); if (k === 'ctl') { touchUI = save.set.ctl === 'auto' ? coarse : save.set.ctl === 'touch'; resize(); } });
+function loadSet() { const s = save.set; $('sSens').value = s.sens; $('sAds').value = s.ads; $('sQ').value = s.q; $('sLook').value = s.look; $('sAssist').value = s.assist; $('sAuto').checked = s.auto; $('sSound').checked = s.sound; $('sCtl').value = s.ctl; }
+for (const [id, k, f] of [['sSens', 'sens', e => +e.value], ['sAds', 'ads', e => +e.value], ['sQ', 'q', e => e.value], ['sLook', 'look', e => e.value], ['sAssist', 'assist', e => +e.value], ['sAuto', 'auto', e => e.checked], ['sSound', 'sound', e => e.checked], ['sCtl', 'ctl', e => e.value]]) $(id).addEventListener('input', e => { save.set[k] = f(e.target); store(); if (k === 'q') setQuality(); if (k === 'look') location.reload(); if (k === 'sound') A.set({ on: save.set.sound }); if (k === 'ctl') { touchUI = save.set.ctl === 'auto' ? coarse : save.set.ctl === 'touch'; resize(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); A.suspend(document.hidden); }); document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) { if (!freeing && (state === 'play' || state === 'snipe') && !touchUI) pause(); freeing = false; } });
 
 /* ---------- input ---------- */
@@ -340,15 +343,15 @@ function render() { screen8.render(scene, cam); }
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.min(.25, (now - last) / 1000); last = now; if (document.hidden) return; step(Math.min(.05, raw)); if (['play', 'dying', 'menu', 'perk', 'snipe'].includes(state)) render();
   // If the phone struggles, drop shadows first
-  if (state === 'play') { acc += raw; frames++; if (acc > 1.6) { const f = frames / acc; acc = frames = 0; if (f < 38 && save.set.q === 'auto' && !noShadow) { if (++lowN === 2) { noShadow = true; world.sunL.castShadow = false; } } else lowN = 0; } }
+  if (state === 'play') { acc += raw; frames++; if (acc > 1.6) { const f = frames / acc; acc = frames = 0; if (REAL && f < 38 && save.set.q === 'auto' && detail > .62) { if (++lowN === 2) { lowN = 0; detail -= .18; if (detail < .7) screen8.glow = false; resize(); } } else if (f < 38 && save.set.q === 'auto' && !noShadow) { if (++lowN === 2) { noShadow = true; world.sunL.castShadow = false; } } else lowN = 0; } }
 }
-const booth = new THREE.Scene(); booth.background = new THREE.Color(0x424c6e); { const d = new THREE.DirectionalLight(0xffe0c0, 3.4), e = new THREE.DirectionalLight(0x7f9cff, 1.5); d.position.set(2, 3, 2); e.position.set(-2, 1, -2); booth.add(d, e); } const boothCam = new THREE.PerspectiveCamera(20, 2.4, .1, 20);
+const booth = new THREE.Scene(); booth.background = new THREE.Color(REAL ? 0x2b3036 : 0x424c6e); { const d = new THREE.DirectionalLight(0xffe0c0, 3.4), e = new THREE.DirectionalLight(0x7f9cff, 1.5); d.position.set(2, 3, 2); e.position.set(-2, 1, -2); booth.add(d, e); } const boothCam = new THREE.PerspectiveCamera(20, 2.4, .1, 20);
 // Shop picture of a weapon with whatever is mounted on it. Call resize() afterwards.
 function thumb(id) {
   const m = guns[id], p = new THREE.Group(), h = new THREE.Group(), c = boothCam; booth.environment = scene.environment; for (const e of [...['bodyM', 'magM', 'slideM', 'litM', 'opticM'].map(k => m[k]), ...m.extra || []]) if (e && e.visible) { const q = e.clone(); q.position.set(0, 0, 0); p.add(q); } if (m.blade) h.rotation.x = -1.35;
-  h.add(p); booth.add(h); h.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(h), z = b.getSize(new THREE.Vector3()), q = b.getCenter(new THREE.Vector3()); h.position.sub(q); const l = Math.max(z.z, z.y * 2.1); c.position.set(l * 1.36, l * .24, l * .5); c.lookAt(0, 0, 0); renderer.setPixelRatio(1); renderer.setSize(120, 50, false); screen8.size(120, 50); screen8.render(booth, c); const v = thumbs[id] = document.createElement('canvas'); v.width = 120; v.height = 50; v.getContext('2d').drawImage(renderer.domElement, 0, 0); booth.remove(h);
+  h.add(p); booth.add(h); h.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(h), z = b.getSize(new THREE.Vector3()), q = b.getCenter(new THREE.Vector3()); h.position.sub(q); const l = Math.max(z.z, z.y * 2.1); c.position.set(l * 1.36, l * .24, l * .5); c.lookAt(0, 0, 0); renderer.setPixelRatio(1); const tw = REAL ? 360 : 120, th = REAL ? 150 : 50; renderer.setSize(tw, th, false); screen8.size(tw, th); if (REAL) screen8.mix.uniforms.flat_.value = 0; screen8.render(booth, c); if (REAL) screen8.mix.uniforms.flat_.value = 1; const v = thumbs[id] = document.createElement('canvas'); v.width = tw; v.height = th; v.getContext('2d').drawImage(renderer.domElement, 0, 0); booth.remove(h);
 }
 function makeThumbs() { for (const g of GUNS) thumb(g.id); }
-for (const e of document.querySelectorAll('[data-i]')) { const i = document.createElement('img'); i.src = url(e.dataset.i); i.alt = ''; i.draggable = false; e.prepend(i); } for (const n of ['heart', 'coin']) document.documentElement.style.setProperty('--' + n, `url(${url(n)})`);
+for (const e of document.querySelectorAll('[data-i]')) { const i = document.createElement('img'); i.src = REAL ? icon(e.dataset.i) : url(e.dataset.i); i.alt = ''; i.draggable = false; e.prepend(i); } for (const n of ['heart', 'coin']) document.documentElement.style.setProperty('--' + n, `url(${url(n)})`);
 makeThumbs(); A.set({ on: save.set.sound }); await setQuality(); $('play').disabled = false; $('play').textContent = 'Play'; menu(); { const c = new URLSearchParams(location.search).get('room'); if (c) coop.show(c.toUpperCase().slice(0, 5)); } if (!self.__manual) requestAnimationFrame(frame);
 if (self.__manual) self.dd = { coop, sniper, ward, slash, stat, P, G, I, save, squad, world, fx, cam, step, render, begin, startWave, swap, go, over, shop, open, perkPick, explode, drop, hurt, setQuality, guns, renderer, launch, get state() { return state; }, look, damage, TYPES };

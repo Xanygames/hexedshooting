@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>Hexedshooting: Dead District</title>
-<meta name="description" content="Hold a ruined pixel city against endless waves. A retro first-person shooter for phone and desktop.">
+<meta name="description" content="Hold a snowbound city against endless waves. A first-person shooter for phone and desktop.">
 <meta property="og:title" content="Hexedshooting: Dead District">
-<meta property="og:description" content="Hold a ruined pixel city against endless waves.">
+<meta property="og:description" content="Hold a snowbound city against endless waves.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://xanygames.github.io/hexedshooting/">
 <meta property="og:image" content="https://xanygames.github.io/hexedshooting/preview.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Pixel soldiers and a red Warlord on a sunset city street, seen over a rifle, under the title Hexedshooting.">
+<meta property="og:image:alt" content="Soldiers with glowing red eyes in ground fog on a snowy street at sunset, seen over a rifle, under the title Hexedshooting.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#1a1932">
@@ -78,7 +78,8 @@
 <section id="set" class="scr pane" hidden><header><h2>Settings</h2><button class="x" data-close>Done</button></header><div class="form">
   <label>Look speed <input type="range" id="sSens" min="0.3" max="2.5" step="0.05"></label>
   <label>Aim speed when zoomed <input type="range" id="sAds" min="0.3" max="1.6" step="0.05"></label>
-  <label>Graphics <select id="sQ"><option value="auto">Automatic</option><option value="0">Big pixels, fastest</option><option value="1">Medium pixels</option><option value="2">Fine pixels</option></select></label>
+  <label>Look <select id="sLook"><option value="real">Realistic</option><option value="8bit">8-bit</option></select></label>
+  <label>Graphics <select id="sQ"><option value="auto">Automatic</option><option value="0">Low, fastest</option><option value="1">Medium</option><option value="2">High</option></select></label>
   <label>Aim assist <select id="sAssist"><option value="0">Off</option><option value="1">Light</option><option value="2">Strong</option></select></label>
   <label>Auto fire on target <input type="checkbox" id="sAuto"></label>
   <label>Sound and music <input type="checkbox" id="sSound"></label>
@@ -88,8 +89,9 @@
 <section id="how" class="scr pane" hidden><header><h2>Controls</h2><button class="x" data-close>Done</button></header><div class="how">
   <div><h3>Phone</h3><p>Left thumb moves; push all the way to sprint. Right thumb looks around. Drag on the fire button to shoot and aim together. Tap the ammo counter to swap between primary, secondary and blade. The knife button slashes at any time. Crouch while sprinting to slide.</p></div>
   <div><h3>Keyboard and mouse</h3><p><kbd>W A S D</kbd> move, <kbd>Shift</kbd> sprint, <kbd>Space</kbd> jump, <kbd>C</kbd> crouch or slide, left click fire, right click aim, <kbd>R</kbd> reload, <kbd>G</kbd> grenade, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or wheel for weapons, <kbd>V</kbd> blade, <kbd>B</kbd> shop between waves, <kbd>Esc</kbd> pause.</p></div>
-  <div><h3>Staying alive</h3><p>Health returns when you stay out of fire. Red eyes mean that soldier is about to shoot. A red line is a marksman, so break the line. Headshots pay more. Stairs lead to the parking deck roof.</p></div>
+  <div><h3>Staying alive</h3><p>Health returns when you stay out of fire. Eyes that flare bright mean that soldier is about to shoot. A red line is a marksman, so break the line. Headshots pay more. Stairs lead to the parking deck roof.</p></div>
   <div><h3>Zombies</h3><p>Hits and kills earn points; blade kills pay most. Tap the button that appears near doors, wall weapons, the mystery box, perk machines and broken windows (hold it to repair). Start the generator in the laboratory to power the perks and the Forge. On a computer, hold <kbd>F</kbd>. With friends: open a room and share the code. If a friend goes down, stand next to them and hold the button to lift them up.</p></div>
+  <div><h3>Look and sound</h3><p>Settings has two looks: Realistic and 8-bit. Recorded sound effects were made with <a href="https://elevenlabs.io" target="_blank" rel="noopener" style="color:inherit">ElevenLabs</a>.</p></div>
   <div><h3>Sniper contracts</h3><p>Read the description, scan the crowd, and hit only the person who fits every clue. Zoom button changes the scope, hold the breath button to steady it. In wind, aim against it. On a computer: right click scope, <kbd>Z</kbd> zoom, <kbd>Shift</kbd> breath.</p></div>
 </div></section>
 

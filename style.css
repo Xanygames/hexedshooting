@@ -182,3 +182,33 @@ h1{font:400 clamp(30px,min(6.6vw,12.5vh),82px)/1.12 var(--display);font-size-adj
 @media(max-height:460px){#room{gap:7px}#rBig{font-size:28px}#rIn{gap:6px}}
 @media(orientation:portrait){#room h2{margin-top:56px}}
 #room .rtag{display:flex;gap:6px}#room .rtag input{flex:1;min-width:0}#room .rtag button{width:auto;margin:0;padding:0 10px}
+
+/* ---------- realistic look: quiet glass panels over the picture ---------- */
+.real{--display:system-ui,Roboto,"Segoe UI",sans-serif;--k:transparent;--px:0px;--panel:rgba(16,20,26,.62);--line:rgba(255,255,255,.2);--gold:#ffc46b;font:500 16px/1.4 system-ui,Roboto,"Segoe UI",sans-serif;font-size-adjust:none;background:#12161c}
+.real #view,.real .gun canvas,.real .tb img,.real #bPause img,.real #snPause img{image-rendering:auto}
+.real #hud,.real #sn{text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.real #touch .tb,.real #bPause,.real .scr button,.real #inter button,.real select,.real .gun,.real #sup div,.real #snPause,.real #use,.real .rcol input{box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;text-shadow:none}
+.real #touch .tb{border-radius:50%;background:rgba(16,20,26,.38)}.real .tb img{height:26px}.real #bFire{background:rgba(214,84,38,.62)!important}.real #bFire img{height:42px}.real #touch .tb.on{background:#d65426!important}.real #bNade b{border-radius:11px;font-size:13px}
+.real #stick{clip-path:none;border-radius:50%;background:rgba(16,20,26,.3);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}.real #stick i{clip-path:none;border-radius:50%;background:rgba(255,255,255,.72);box-shadow:none}
+.real .scr{background:rgba(14,17,22,.86)}.real #room,.real #brief{background:#14181e}.real .pane header{background:#14181e}
+.real #menu{background:linear-gradient(90deg,rgba(12,15,20,.9),rgba(12,15,20,.55) 42%,transparent 74%)}
+.real .scr button,.real #inter button{background:var(--panel);margin:0;font-weight:600;font-size:16px}.real .scr button.go,.real .gun button,.real #sup button{background:#d65426}.real .scr button.go{font:700 18px/1.2 var(--display);padding:12px 28px}.real .scr button.go.alt{background:#33506e}.real .scr button.zed,.real #use{background:#3d5a45}
+.real .seg button.on,.real .pane .x,.real .scr #tabs button.on,.real #inter #bShop,.real .gun button.eq:disabled{background:#f1eee8;color:#15181d}.real .gun button.pick{background:#3d5a45}.real .gun button.fit{background:#3a424d}
+.real h1{font:800 clamp(34px,min(8vw,15vh),92px)/.98 var(--display);letter-spacing:-.03em}.real h1 span,.real h1 span+span{color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.45)}.real h1 span+span{color:#ffb877}.real .place{font-size:17px;color:#ffc89a}
+.real .scr h2{font:750 clamp(24px,4vw,38px)/1.15 var(--display);text-shadow:none}.real .scr h3,.real .gun h3{font-size:17px;font-weight:650}.real .gun,.real .gun.off,.real #sup div,.real .scr button.att{background:#20262e}.real .gun.on{background:#2c3a49}.real .gun canvas{border-radius:6px}.real .gun p,.real .bar,.real #sup p{font-size:14px}.real .scr button.att.on{background:#3d5a45}.real .att b{font-size:16px;font-weight:650}
+.real .bar i,.real #bossB i{background:rgba(255,255,255,.14);height:5px;border-radius:3px;box-shadow:none;overflow:hidden}.real .bar b,.real #bossB i b{background:#ffc46b}.real #bossB i b{background:#e0492c}
+.real #coinT::before,.real .purse::before,.real .cost::before{background:#ffc46b;border-radius:50%;width:12px;height:12px;vertical-align:-1px}
+.real #waveT{font:700 18px/1.2 var(--display)}.real #hostT,.real #goal,.real #feed,.real #buffs,.real #crew,.real .tag{font-size:14px}.real #tr{font-size:17px}.real #scoreT{font:600 14px/1.4 var(--display)}.real #combo{font-size:20px}.real #bPause,.real #snPause{background:var(--panel)}
+.real #face{display:none}.real #vit{display:block;width:170px}.real #hpn{font:700 26px/1.1 var(--display)}.real #hp,.real.isT #hp{width:150px;height:5px;background:rgba(0,0,0,.4);border-radius:3px}.real #hp::before{display:none}.real #hp b,.real.isT #hp b{background:#fff}.real #hp u,.real.isT #hp u{background:#d65426;filter:none}.real #arm,.real.isT #arm{width:150px;border-radius:3px;background:rgba(0,0,0,.4)}.real #arm b{background:#7fb4e0}
+.real.isT #vit{width:120px;transform:translateX(-122%)}.real.isT #hp,.real.isT #arm{width:112px}.real.isT #hpn{font-size:20px}
+.real #magN{font:750 36px/1 var(--display)}.real.isT #magN{font-size:27px}.real #resN{font-size:17px}.real #gunN,.real.isT #gunN{font-size:13px}.real #pips i{height:3px;width:14px;box-shadow:none;border-radius:2px}
+.real #cross i{box-shadow:0 0 2px rgba(0,0,0,.6);width:1.5px}.real #cross i:nth-child(3),.real #cross i:nth-child(4){width:9px;height:1.5px}.real #cross em{border-radius:50%;box-shadow:0 0 6px #ff3a24}.real #mark i{height:2px}
+.real #banner b{font:800 clamp(28px,5vw,54px)/1.1 var(--display);color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.6);letter-spacing:-.02em}.real #banner span,.real #hint{font-size:16px}.real #nums b{font:700 15px/1 var(--display)}.real #nums b.head{font-size:19px}
+.real #cards button{border-radius:14px;background:#20262e!important;font-weight:450;font-size:15px}.real #cards button b{font:700 19px/1.25 var(--display);color:#ffc46b}.real .form label{font-size:16px}.real select{background:#20262e;font-size:15px}.real #oStats b{font:700 26px/1.2 var(--display)}
+.real .card{background:#e9e5dc;border-radius:8px;box-shadow:none;border-top:4px solid #d65426}.real .dos .card{font-size:17px}.real .card h3{font-weight:700}.real #snCard .card{font-size:14px}.real #snTime{font:700 20px/1.2 var(--display)}.real #snAmmo i{box-shadow:none;border-radius:2px;width:5px}.real #snMsg{font-size:19px;color:#fff}.real #snLow{font-size:15px}.real #snBreath{box-shadow:none;border-radius:4px;height:5px;overflow:hidden}
+.real #zp img{box-shadow:none;border-radius:8px}.real #use{font-size:16px}.real #rBig{font:750 34px/1.2 var(--display);color:#ffc46b}.real .rcol input{background:#f1eee8;color:#15181d;font-size:17px}.real #rPick .tip{font-size:14px}.real #rList div{font-size:15px;background:#20262e;border-radius:8px 8px 0 0}
+.real #grade{background:none}
+@media(max-height:460px){.real h1{font-size:min(17vh,8vw)}.real .scr .go{font-size:16px;min-height:44px}}
+@media(orientation:portrait){.real.isT #vit{transform:none}}
+.real .bar{grid-template-columns:82px 1fr}.real .scr #tabs button:not(.on){background:#20262e}
+.real .pane{background:#0f1318}

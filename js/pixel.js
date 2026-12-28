@@ -1,5 +1,6 @@
 // The retro look: one 60-colour palette, pixel icons, and the low-resolution screen pass.
 import * as THREE from 'three';
+import { REAL } from './look.js';
 const PAL = '131313 1b1b1b 272727 3d3d3d 5d5d5d 858585 b4b4b4 ffffff c7cfdd 92a1b9 657392 424c6e 2a2f4e 1a1932 0e071b 1c121c 391f21 5d2c28 8a4836 bf6f4a e69c69 f6ca9f f9e6cf edab50 e07438 c64524 8e251d ff5000 ed7614 ffa214 ffc825 ffeb57 d3fc7e 99e65f 5ac54f 33984b 1e6f50 134c4c 0c2e44 00396d 0069aa 0098dc 00cdf9 94fdff fdd2ed f389f5 3b1443 622461 93388f ca52c9 c85086 f68187 f5555d ea323c c42430 891e2b 571c27 7a4a78 a8627c d98a6a'.split(' ').map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4), 16)]);
 const N = 32, LUT = new Uint8Array(N * N * N * 4);
 for (let b = 0, i = 0; b < N; b++) for (let g = 0; g < N; g++) for (let r = 0; r < N; r++, i += 4) {
@@ -11,8 +12,9 @@ export function snap(d) { for (let i = 0; i < d.length; i += 4) { if (!d[i + 3])
 // Shrink a painted canvas into a small palette-locked one
 export function pixelate(c, w, h, colors = true) { const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h); if (colors) { const d = g.getImageData(0, 0, w, h); snap(d.data); g.putImageData(d, 0, 0); } return o; }
 // Crisp pixel lettering: draw, then drop the anti-aliasing
-export function pixelText(w, h, size, text, color, outline) { const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d', { willReadFrequently: true }); g.font = `${size}px "Press Start 2P", monospace`; g.textAlign = 'left'; g.textBaseline = 'top'; const x = Math.round((w - g.measureText(text).width) / 2), y = Math.round((h - size) / 2); if (outline) { g.fillStyle = outline; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [2, 2], [1, 2], [2, 1]]) g.fillText(text, x + a, y + b); } g.fillStyle = color; g.fillText(text, x, y); const d = g.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; g.putImageData(d, 0, 0); return o; }
+export function pixelText(w, h, size, text, color, outline) { if (REAL) return plainText(w, h, text, color, outline); const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d', { willReadFrequently: true }); g.font = `${size}px "Press Start 2P", monospace`; g.textAlign = 'left'; g.textBaseline = 'top'; const x = Math.round((w - g.measureText(text).width) / 2), y = Math.round((h - size) / 2); if (outline) { g.fillStyle = outline; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [2, 2], [1, 2], [2, 1]]) g.fillText(text, x + a, y + b); } g.fillStyle = color; g.fillText(text, x, y); const d = g.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; g.putImageData(d, 0, 0); return o; }
 
+function plainText(w, h, text, color, outline) { const o = document.createElement('canvas'), k = 6; o.width = w * k; o.height = h * k; const g = o.getContext('2d'); let s = h * k * .74; const F = () => { g.font = `600 ${s}px system-ui, Roboto, sans-serif`; }; F(); s = Math.min(s, s * w * k * .92 / g.measureText(text).width); F(); g.textAlign = 'center'; g.textBaseline = 'middle'; if (outline) { g.lineWidth = s * .14; g.lineJoin = 'round'; g.strokeStyle = outline; g.strokeText(text, o.width / 2, o.height * .53); } g.fillStyle = color; g.fillText(text, o.width / 2, o.height * .53); return o; }
 const KEY = { k: '#1c121c', w: '#ffffff', r: '#ea323c', R: '#891e2b', o: '#ed7614', y: '#ffc825', Y: '#ffeb57', g: '#5ac54f', G: '#1e6f50', b: '#0098dc', B: '#00396d', c: '#94fdff', n: '#8a4836', N: '#5d2c28', s: '#f6ca9f', S: '#bf6f4a', l: '#b4b4b4', d: '#5d5d5d', e: '#33984b' };
 const ART = {
   heart: '.kkk...kkk.|krrrk.krrrk|krwrrkrrrrk|krwrrrrrrRk|krrrrrrrrRk|.krrrrrrRk.|..krrrrRk..|...krrRk...|....kRk....|.....k.....',
@@ -41,7 +43,7 @@ ART.tree2 = swap(ART.tree, { g: 'o', G: 'R', Y: 'y' });
 const cache = {};
 export function art(name) { if (cache[name]) return cache[name]; const rows = ART[name].split('|'), w = Math.max(...rows.map(r => r.length)), c = document.createElement('canvas'); c.width = w; c.height = rows.length; const g = c.getContext('2d'); rows.forEach((r, y) => [...r].forEach((p, x) => { if (KEY[p]) { g.fillStyle = KEY[p]; g.fillRect(x, y, 1, 1); } })); return cache[name] = c; }
 export const url = name => art(name).toDataURL();
-export function crisp(c, srgb = true) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
+export function crisp(c, srgb = true) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (REAL && c.width > 200) { t.anisotropy = 4; return t; } t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
 
 // Status portrait, 18 by 18: mood 0 calm, 1 bruised, 2 bloody, 3 hit, 4 dead, 5 grin
 export function face(g, mood, look) {

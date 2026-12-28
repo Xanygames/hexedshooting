@@ -4,11 +4,16 @@
 
 **[Play it here](https://xanygames.github.io/hexedshooting/)**
 
-A retro FPS that runs in the browser: endless waves, sniper contracts and a zombies mode. Plain static files, no build step.
+An FPS that runs in the browser: endless waves, sniper contracts and a zombies mode. Plain static files, no build step.
 
 Serve the folder with any web server and open `index.html`. On GitHub Pages: Settings, Pages, deploy from the `main` branch, root folder.
 
 - `js/world.js` city, sky, collision, path-finding
+- `js/look.js` the two looks (Realistic and 8-bit): layered materials, height fog, bloom and grading
+- `js/wilds.js` mountains, pine forest and falling snow
+- `js/bodies.js` detailed soldiers and zombies for the realistic look
+- `js/icons.js` line icons for the realistic look
+- `tex/` surface textures, `snd/` sound effects made with [ElevenLabs](https://elevenlabs.io) (free plan: non-commercial use, credit required)
 - `js/enemies.js` enemies and their sprites
 - `js/gear.js` weapons, attachments and perks
 - `js/ward.js` zombies mode: the ward map, rounds, points, shop spots

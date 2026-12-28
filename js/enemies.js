@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, paint } from './gear.js';
 import { shot, play } from './audio.js';
+import { REAL, wrap } from './look.js';
+import { humans } from './bodies.js';
 import { bakeSheet, spriteMesh, ambient } from './sprites.js';
 
 export const TYPES = {
@@ -59,19 +61,19 @@ function geos() {
   k = new Kit(); k.limb([0, .02, 0], [0, -.44, .01], .1, .07, 0x5a5660).b(.09, .1, .03, .01, -.3, .07, GORE); o.zthigh = k.geo(); k = new Kit(); k.limb([0, .01, 0], [0, -.2, 0], .075, .065, 0x5a5660).limb([0, -.18, 0], [0, -.4, -.01], .05, .04, ZS).b(.1, .08, .24, 0, -.42, .05, 0x3a2a24, 0, 0, 0, .025); o.zshin = k.geo();
   k = new Kit(); k.b(.3, .34, .5, 0, .1, .2, 0x4a3a40, .1, 0, 0, .1).b(.24, .26, .5, 0, .06, -.2, 0x3a2e34, -.05, 0, 0, .09).b(.2, .24, .26, 0, .28, .46, 0x4a3a40, -.5, 0, 0, .07).b(.2, .2, .22, 0, .4, .62, 0x5a4448, 0, 0, 0, .06).b(.12, .07, .2, 0, .4, .8, 0x5a4448, 0, 0, 0, .02).b(.11, .04, .17, 0, .31, .77, 0x4a0c14, .3).b(.09, .02, .03, 0, .355, .88, 0xf4ecd0).limb([0, .14, -.42], [0, .3, -.72], .04, .015, 0x3a2e34); for (const x of [-1, 1]) k.b(.05, .12, .04, x * .07, .53, .56, 0x3a2e34, -.2); for (let i = 0; i < 4; i++) k.b(.02, .16, .03, .15, .1, -.02 + i * .1, 0xd8ccb0, 0, 0, .1); o.hound = k.geo(); o.heyes = new Kit().b(.05, .045, .03, -.06, .44, .725, 0xffffff).b(.05, .045, .03, .06, .44, .725, 0xffffff).geo(); k = new Kit(); k.limb([0, .02, 0], [0, -.26, .05], .075, .05, 0x4a3a40).limb([0, -.26, .05], [0, -.5, -.02], .045, .03, 0x3a2e34).b(.08, .05, .13, 0, -.5, .02, 0x26202a); o.hleg = k.geo();
   o.droneEye = new Kit().b(.16, .06, .02, 0, .01, .255, 0xffffff).b(.03, .03, .05, .46, .13, -.42, 0xffffff).geo();
-  return o;
+  return REAL ? humans(o) : o;
 }
 
 export class Squad {
   constructor(main, world, fx, renderer) {
     const scene = this.studio = new THREE.Scene(); // soldiers are posed here, then photographed into sprites
-    this.w = world; this.fx = fx; this.list = []; this.cap = 44; const g = geos(), std = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .06, envMapIntensity: 1.1 }), lit = new THREE.MeshBasicMaterial({ vertexColors: true });
+    this.w = world; this.fx = fx; this.list = []; this.cap = 44; const g = geos(), std = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .06, envMapIntensity: 1.1 }), lit = new THREE.MeshBasicMaterial({ vertexColors: true, fog: !REAL }); if (REAL) wrap(std, { detail: 'cloth', scale: 2.2, bump: .004, wear: .12, base: 2.05 });
     const I = (geo, m, n) => { const o = new THREE.InstancedMesh(geo, m, n); o.frustumCulled = false; o.castShadow = m === std; o.receiveShadow = m === std; o.setColorAt(0, WHITE); o.count = 0; scene.add(o); return o; };
     this.m = { rifle: I(g.rifle, std, 44), sniper: I(g.sniper, std, 14), launcher: I(g.launcher, std, 14), heavy: I(g.heavy, std, 14), head: I(g.head, std, 44), eyes: I(g.eyesHead, lit, 44), thigh: I(g.thigh, std, 88), shin: I(g.shin, std, 88), drone: I(g.drone, std, 14), rotor: I(g.rotor, std, 14), deye: I(g.droneEye, lit, 14) }; for (const [n, q] of [['zed', 1], ['zhead', 1], ['zeyes', 1], ['zthigh', 2], ['zshin', 2], ['hound', 1], ['heyes', 1], ['hleg', 4]]) this.m[n] = I(g[n], n.endsWith('eyes') ? lit : std, q);
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(14 * 6), 3)); this.lasers = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xff2a20, transparent: true, opacity: .85, blending: THREE.AdditiveBlending })); this.lasers.frustumCulled = false; main.add(this.lasers);
     const bg = new THREE.PlaneGeometry(1.5, 1.5); bg.rotateX(-Math.PI / 2); this.blob = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ map: world.M.poolTex, color: 0x000000, transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6 }), 44); this.blob.frustumCulled = false; this.blob.renderOrder = 3; main.add(this.blob);
     this.spots = []; for (const r of [-36, 0, 36]) for (const s of [-1, 1]) this.spots.push([r, s * 54], [s * 54, r], [r, s * 20], [s * 20, r]); this.spots.push([-18, 18], [-22, 18], [18, -28], [-30, -30], [30, 30], [36, -36], [-36, 36], [36, 36], [-36, -36]);
-    this.bake(main, renderer);
+    if (REAL) this.stage(main, lit); else this.bake(main, renderer);
   }
   alive() { let n = 0; for (const e of this.list) if (!e.dead) n++; return n; }
   spawn(type, wave, pl, at) {
@@ -155,19 +157,26 @@ export class Squad {
     const n = { rifle: 0, sniper: 0, launcher: 0, heavy: 0, zed: 0, zhead: 0, zeyes: 0, zthigh: 0, zshin: 0, hound: 0, heyes: 0, hleg: 0, head: 0, eyes: 0, thigh: 0, shin: 0, drone: 0, rotor: 0, deye: 0 }, M = this.m, put = (k, m, c) => { const i = n[k]++; if (i >= M[k].instanceMatrix.count) return; M[k].setMatrixAt(i, m); M[k].setColorAt(i, c); };
     const loc = (x, y, z, rx, ry = 0, rz = 0) => T.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(1, 1, 1)), A = new THREE.Color(), B = new THREE.Color();
     for (const e of this.list) {
-      const t = e.t, s = t.s; A.set(t.cloth || 0xd6cfc4).lerp(WHITE, e.flash * .8); if (e.flash > .01) A.multiplyScalar(1 + e.flash * 2.2); B.setRGB(1, 0, 1);
+      const t = e.t, s = t.s; A.set(e.id != null && t.trim ? t.trim : t.cloth || 0xd6cfc4).lerp(WHITE, e.flash * .8); if (e.flash > .01) A.multiplyScalar(1 + e.flash * 2.2); if (REAL) { B.set(e.id != null ? t.trim : e.wind > 0 ? 0xff2008 : t.z ? 0xff9a28 : 0xff3414).multiplyScalar(e.dead ? .06 : e.wind > 0 ? 7 : 3.4); if (this.lamp && !e.dead) this.glint(e, B); } else B.setRGB(1, 0, 1);
       if (t.fly) { ROOT.compose(V.set(e.x, e.y, e.z), Q.setFromEuler(E.set(e.dead ? e.dead * 5 : clamp(Math.hypot(e.vx, e.vz) * .05, 0, .35), e.yaw, 0, 'YXZ')), S.setScalar(1.15)); E.order = 'XYZ'; put('drone', ROOT, A); put('deye', ROOT, B); put('rotor', ROOT, WHITE); continue; }
       const fall = e.dead ? Math.min(1, e.dead / .5) : 0, fe = fall * fall * (3 - 2 * fall), a = Math.sin(e.walk), mv = e.dead ? 0 : e.mv;
       ROOT.compose(V.set(e.x, e.y + fe * .14 * s, e.z), Q.setFromEuler(E.set(fe * 1.5 * (e.fallF || 1), e.yaw + fe * (e.side || 0), 0, 'YXZ')), S.setScalar(s)); E.order = 'XYZ';
       if (t.dog) { U.multiplyMatrices(ROOT, loc(0, .52 + Math.abs(a) * .06 * mv - fe * .3, 0, a * .12 * mv, 0, fe * 1.4)); put('hound', U, A); put('heyes', U, B); for (const [x, z, p] of [[-.1, .34, 0], [.1, .34, .7], [-.1, -.32, 3.1], [.1, -.32, 3.8]]) put('hleg', new THREE.Matrix4().multiplyMatrices(U, loc(x, 0, z, Math.sin(e.walk + p) * .85 * mv)), A); continue; }
       const bob = Math.abs(Math.cos(e.walk)) * .05 * mv, hy = .92 - bob - (e.wind > 0 ? .04 : 0), lean = t.z ? (e.dead ? 0 : mv ? .22 : -.12) : .08 + mv * .16;
-      U.multiplyMatrices(ROOT, loc(0, hy, 0, lean - (e.dead ? 0 : e.pitch * .8) + fe * .2, a * .07 * mv + (e.dead ? fe * .4 : 0), a * .03 * mv)); put(t.up, U, A);
+      U.multiplyMatrices(ROOT, loc(0, hy, 0, lean - (e.dead ? 0 : (e.pitch || 0) * .8) + fe * .2, a * .07 * mv + (e.dead ? fe * .4 : 0), a * .03 * mv)); put(t.up, U, A);
       const h = new THREE.Matrix4().multiplyMatrices(U, loc(0, .585, .015, -lean * .7 + fe * .35, 0, fe * .3)); put(t.z ? 'zhead' : 'head', h, A); put(t.z ? 'zeyes' : 'eyes', h, B);
       for (const q of [-1, 1]) { const w = a * q, up = -w * .72 * mv + (e.dead ? q * fe * .28 : -.12 * (1 - mv) * q), kn = Math.max(0, Math.cos(e.walk) * q) * 1.15 * mv + .12 + (e.dead ? fe * .3 : 0); const th = new THREE.Matrix4().multiplyMatrices(ROOT, loc(q * .105, hy - .02, 0, up, 0, q * (.05 + fe * .12))); put(t.z ? 'zthigh' : 'thigh', th, A); put(t.z ? 'zshin' : 'shin', th.multiply(loc(0, -.43, .005, kn)), A); }
     }
     for (const k in n) { M[k].count = Math.min(n[k], M[k].instanceMatrix.count); M[k].instanceMatrix.needsUpdate = true; M[k].instanceColor.needsUpdate = true; }
   }
 
+  // Realistic look: the posed models stand in the scene themselves, with a glint that carries through the fog
+  stage(main) {
+    for (const k in this.m) { const o = this.m[k]; if (o.instanceMatrix.count < 44) { const q = new THREE.InstancedMesh(o.geometry, o.material, ['zthigh', 'zshin'].includes(k) ? 88 : k === 'hleg' ? 176 : k[0] === 'z' || k[0] === 'h' ? 44 : 14); q.frustumCulled = false; q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.setColorAt(0, WHITE); q.count = 0; this.m[k] = q; } main.add(this.m[k]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(44 * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(44 * 3), 3)); g.setDrawRange(0, 0);
+    this.lamp = new THREE.Points(g, new THREE.PointsMaterial({ map: this.w.M.poolTex, size: .85, vertexColors: true, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); this.lamp.frustumCulled = false; this.lamp.renderOrder = 6; main.add(this.lamp);
+  }
+  glint(e, c) { const n = this.lamps; if (n >= 44) return; const d = clamp((Math.hypot(e.x - this.ex, e.z - this.ez) - 7) / 28, .015, 1) * .34, a = this.lamp.geometry.attributes, s = e.t.s, f = e.t.fly ? .3 : e.t.dog ? .8 : .2, y = e.t.fly ? 0 : e.t.dog ? .95 : 1.64 * s; a.position.setXYZ(n, e.x + Math.sin(e.yaw) * f * s, e.y + y, e.z + Math.cos(e.yaw) * f * s); a.color.setXYZ(n, c.r * d, c.g * d, c.b * d); this.lamps++; }
   bake(main, renderer) {
     const order = Object.keys(TYPES), cells = []; this.base = {};
     order.forEach(k => { this.base[k] = cells.length; const fly = TYPES[k].fly; for (let f = 0; f < (fly ? 1 : 5); f++) for (let d = 0; d < 8; d++) cells.push([k, f, d]); if (!fly) for (let f = 0; f < 3; f++) cells.push([k, 5 + f, 1]); });
@@ -175,6 +184,10 @@ export class Squad {
     this.list = []; this.sp = spriteMesh(main, sheet, 44); this.su = this.sp.material.uniforms; this.cols = sheet.cols;
   }
   draw(P, cam) {
+    if (REAL) {
+      const L = this.list; this.lamps = 0; this.ex = P.x; this.ez = P.z; this.list = this.mates?.length ? [...this.mates, ...L] : L; this.pose(); this.list = L; const a = this.lamp.geometry; a.setDrawRange(0, this.lamps); a.attributes.position.needsUpdate = a.attributes.color.needsUpdate = true;
+      const lp = this.lasers.geometry.attributes.position; let li = 0; for (const e of L) if (e.t.up === 'sniper' && e.wind > 0 && li < 14) { lp.setXYZ(li * 2, e.x, e.y + 1.36, e.z); lp.setXYZ(li * 2 + 1, P.x, P.y + P.eye - .25, P.z); li++; } this.lasers.geometry.setDrawRange(0, li * 2); lp.needsUpdate = true; this.blob.count = 0; return;
+    }
     const g = this.sp.geometry.attributes, c = this.w.cur, C = new THREE.Color(); ambient(this.su, c); let n = 0, bi = 0, li = 0; const lp = this.lasers.geometry.attributes.position;
     for (const e of this.mates?.length ? [...this.mates, ...this.list] : this.list) {
       if (n >= 44) break; const t = e.t, a = Math.atan2(cam.x - e.x, cam.z - e.z) - e.yaw, d = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; let i = this.base[e.type];

@@ -1,6 +1,7 @@
 // Weapons, attachments and perks: balance numbers and the first-person models.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { REAL, wrap } from './look.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // dmg per pellet, rpm, mag/reserve, spread hip/ads (radians), kick, reload s, zoom = ADS field-of-view factor
@@ -44,9 +45,10 @@ export function gunStats(g, lv = 0, fit = {}) {
 }
 export const upCost = (g, lv) => Math.round((250 + g.price * .22) * (lv + 1) / 10) * 10;
 
-const DARK = 0x24242b, STEEL = 0x5e626c, LIGHT = 0x8f949d, TAN = 0xb4925f, OLIVE = 0x5d6546, WOOD = 0x8a4f2a, RED = 0xe0512c, GLOVE = 0x2f2a2c, SLEEVE = 0x5c6a52, SKINL = 0x8a6d4e;
-export const vmMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .55, envMapIntensity: 1.25 });
-const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0 });
+const DARK = REAL ? 0x2c2c30 : 0x24242b, STEEL = 0x5e626c, LIGHT = 0x8f949d, TAN = 0xb4925f, OLIVE = 0x5d6546, WOOD = 0x8a4f2a, RED = 0xe0512c, GLOVE = REAL ? 0x39322c : 0x2f2a2c, SLEEVE = REAL ? 0x4a5044 : 0x5c6a52, SKINL = 0x8a6d4e;
+export const vmMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: REAL ? .55 : .42, metalness: REAL ? .35 : .55, envMapIntensity: 1.25 });
+const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0 }); wrap(vmMat, { scale: 1.9, bump: .0012, sat: .5 }); wrap(cloth, { detail: 'cloth', scale: 5.5, bump: .0022, wear: 0, base: 1.75 });
+
 const glow = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 export function paint(g, color) {
@@ -57,17 +59,19 @@ export function paint(g, color) {
   for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
 }
+// Cloth creases: rings that wander around the limb
+export function fold(g, l, r) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), e = Math.abs(y) > l * .49 ? 0 : 1, k = 1 + e * (.055 * Math.sin(y / l * 19 + Math.sin(a * 2) * 1.6) + .035 * Math.sin(y / l * 41 + a * 3)); p.setX(i, x * k); p.setZ(i, z * k); } g.computeVertexNormals(); }
 class Kit {
   constructor() { this.a = []; }
-  b(w, h, l, x, y, z, c, rx = 0, ry = 0, rz = 0, r = .006) { const g = new RoundedBoxGeometry(w, h, l, 1, Math.min(r, w / 2.2, h / 2.2, l / 2.2)); return this.add(g, x, y, z, c, rx, ry, rz); }
-  c(r0, r1, l, x, y, z, c, n = 12, rx = 0, ry = 0) { const g = new THREE.CylinderGeometry(r0, r1, l, n); g.rotateX(-Math.PI / 2); return this.add(g, x, y, z, c, rx, ry); }
+  b(w, h, l, x, y, z, c, rx = 0, ry = 0, rz = 0, r = .006) { const g = new RoundedBoxGeometry(w, h, l, Kit.fine, Math.min(r * (REAL ? .8 : 1), w / 2.2, h / 2.2, l / 2.2)); return this.add(g, x, y, z, c, rx, ry, rz); }
+  c(r0, r1, l, x, y, z, c, n = 12, rx = 0, ry = 0) { const g = new THREE.CylinderGeometry(r0, r1, l, REAL && n > 4 && Kit.fine > 1 ? n * 2 : n); g.rotateX(-Math.PI / 2); return this.add(g, x, y, z, c, rx, ry); }
   add(g, x, y, z, c, rx = 0, ry = 0, rz = 0) { if (rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz))); g.translate(x, y, z); this.a.push(paint(g, c)); return this; }
   // Cylinder running from point a to point b
-  limb(a, b, ra, rb, c, n = 10) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(rb, ra, d.length(), n); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); this.a.push(paint(g, c)); return this; }
+  limb(a, b, ra, rb, c, n = 10) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(rb, ra, d.length(), REAL && Kit.fine > 1 ? n * 2 : n, REAL ? Kit.fine > 1 ? 7 : 3 : 1); if (REAL) fold(g, d.length(), ra); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); this.a.push(paint(g, c)); return this; }
   mesh(m) { return new THREE.Mesh(mergeGeometries(this.a), m); }
   geo() { return mergeGeometries(this.a); }
 }
-export { Kit };
+Kit.fine = REAL ? 3 : 1; export { Kit };
 
 function hand(k, x, y, z, side, grip) {
   // grip: 'pistol' wraps a vertical handle, 'under' cups a fore-end from below
@@ -92,7 +96,7 @@ export function buildGuns() {
     fn({ body, mag, slide, arms, lit, optic, o });
     hand(arms, 0, -.055, .035, 1, 'pistol'); if (!o.solo) hand(left, ...o.left, -1, o.lgrip || 'under');
     const g = new THREE.Group(), add = (k, m, n) => { if (!k.a.length) return null; const e = k.mesh(m); e.frustumCulled = false; g.add(e); o[n] = e; return e; };
-    add(body, id === 'x' ? cloth : new THREE.MeshStandardMaterial().copy(vmMat), 'bodyM'); add(mag, vmMat, 'magM'); add(slide, vmMat, 'slideM'); add(arms, cloth, 'armM'); add(left, cloth, 'leftM'); add(lit, glow, 'litM'); add(optic, vmMat, 'opticM'); if (o.blade) Object.assign(o.bodyM.material, { metalness: .2, roughness: .45, envMapIntensity: .5 });
+    add(body, id === 'x' ? cloth : wrap(new THREE.MeshStandardMaterial().copy(vmMat), { scale: 1.9, bump: .0012, sat: .5 }), 'bodyM'); add(mag, vmMat, 'magM'); add(slide, vmMat, 'slideM'); add(arms, cloth, 'armM'); add(left, cloth, 'leftM'); add(lit, glow, 'litM'); add(optic, vmMat, 'opticM'); if (o.blade) Object.assign(o.bodyM.material, { metalness: .2, roughness: .45, envMapIntensity: .5 });
     o.group = g; o.muzzle = new THREE.Vector3(...o.muzzle); o.eject = new THREE.Vector3(...o.eject); g.visible = false; out[id] = o;
   };
   const grip = (k, c = DARK) => k.b(.032, .1, .044, 0, -.058, .035, c, -.28);
@@ -107,6 +111,10 @@ export function buildGuns() {
     b.c(.0095, .0095, .2, 0, .022, -.48, STEEL).c(.016, .016, .062, 0, .022, -.585, DARK, 8); for (const z of [-.57, -.59]) b.b(.036, .006, .008, 0, .022, z, LIGHT);
     b.c(.014, .014, .1, 0, .012, .115, STEEL).b(.036, .085, .13, 0, -.008, .2, TAN).b(.04, .1, .018, 0, -.012, .27, DARK).b(.03, .02, .1, 0, .042, .18, DARK);
     b.b(.018, .02, .07, .034, .02, -.34, DARK); lit.c(.008, .008, .002, .034, .02, -.376, 0xfff0c0);
+    if (REAL) { // screws, panel lines, vents, a laser box and a sling loop
+      for (const s of [-1, 1]) { for (const [y, z] of [[.03, .05], [-.008, .05], [.03, -.14], [.036, -.18], [.036, -.37]]) b.add(new THREE.CylinderGeometry(.0036, .0036, .003, 10).rotateZ(Math.PI / 2), s * .0245, y, z, STEEL); b.b(.0016, .0016, .2, s * .0236, .026, -.05, DARK).b(.0016, .03, .0016, s * .0236, .012, .035, DARK).b(.0016, .03, .0016, s * .0236, .012, -.115, DARK).b(.003, .013, .052, s * .0232, .002, -.095, DARK, 0, 0, 0, .003); for (let i = 0; i < 6; i++) b.b(.004, .004, .022, s * .0255, .043, -.18 - i * .034, DARK); for (let i = 0; i < 7; i++) b.b(.036, .0026, .0026, 0, -.036 - i * .011, .0105 + i * .0031, 0x15151a); }
+      b.b(.024, .026, .07, -.034, .03, -.33, DARK, 0, 0, 0, .005).c(.0052, .0052, .006, -.034, .03, -.367, RED, 10); b.add(new THREE.TorusGeometry(.011, .0024, 8, 16), -.026, -.004, .13, STEEL); for (let i = 0; i < 5; i++) { b.c(.0172, .0172, .003, 0, .022, -.562 - i * .01, i % 2 ? STEEL : DARK, 12); mag.b(.0295, .0025, .05, 0, -.055 - i * .022, -.092 - i * .005, 0x15151a, .16); }
+      b.b(.02, .012, .05, 0, .038, .075, DARK).b(.012, .014, .02, .028, .03, .045, STEEL); }
     b.b(.004, .012, .04, -.0245, .012, -.02, RED); dot(o, optic, .092, -.03);
     mag.b(.028, .09, .055, 0, -.07, -.095, DARK, .12).b(.028, .07, .053, 0, -.14, -.11, DARK, .3).b(.032, .012, .06, 0, -.175, -.121, RED, .3);
     slide.b(.006, .016, .05, .024, .024, -.03, LIGHT).b(.022, .01, .014, .034, .032, .012, STEEL);
